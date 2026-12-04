@@ -2,18 +2,24 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.net.URL;
 
 // am currently creating visual background + logo!!!
-public class Landingpage extends JFrame {
+public class Landingpage {
 
     public static void main(String[] args) {
         //giant frame
         JFrame page = new JFrame();
-        page.setSize(1000,1000);
+        page.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        // 1. Load your image into a JLabel
+        URL imageUrl = Landingpage.class.getResource("/coffee with coworkers.png");
+        JLabel backgroundLabel = new JLabel(new ImageIcon(imageUrl));
 
         // frame
         JFrame frame = new JFrame();
         frame.setSize(350,200);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         // login
         JPanel login = new JPanel();
@@ -33,22 +39,19 @@ public class Landingpage extends JFrame {
         password.add(new JPasswordField(10));
         login.add(password);
 
-        frame.add(login);
-
         //login or signup button
         JPanel buttons = new JPanel();
         JButton signup = new JButton("Sign Up");
         buttons.add(signup);
-        signup.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                Signup signupPage= new Signup();
-                signupPage.setVisible(true);
-            }
-        });
-
         buttons.add(new JButton("Log In"));
         login.add(buttons);
+        frame.add(login);
+        signup.addActionListener(e ->{
+                Signup signupPage= new Signup();
+                frame.dispose();
+            });
+
+
 
         frame.setVisible(true);
     }

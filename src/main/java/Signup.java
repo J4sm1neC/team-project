@@ -7,6 +7,7 @@ public class Signup extends JFrame {
     public Signup() {
         JFrame frame = new JFrame();
         frame.setSize(350, 200);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JPanel signup = new JPanel();
         signup.setBackground(Color.BLUE);
@@ -41,6 +42,7 @@ public class Signup extends JFrame {
 
         signup_button.addActionListener(e ->{
             PrivateInfo privateInfo = new PrivateInfo();
+            frame.dispose();
         });
 
 

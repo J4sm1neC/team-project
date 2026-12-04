@@ -1,4 +1,6 @@
 package questionaire;
+import View.ProfileSetup.Preference;
+
 import javax.swing.*;
 import java.awt.*;
 import java.util.List;
@@ -42,12 +44,8 @@ public class QuestionnaireView {
                         return;
                     }
                 }
-
-                StringBuilder summary = new StringBuilder("Submitted Answers:\n");
-                for (QuestionInterface<?> q : questions) {
-                    summary.append(q.getPrompt()).append(" -> ").append(q.getAnswer()).append("\n");
-                }
-                JOptionPane.showMessageDialog(frame, summary.toString());
+                Preference add_preferences = new Preference();
+                frame.dispose();
             });
 
             frame.add(new JScrollPane(container), BorderLayout.CENTER);
