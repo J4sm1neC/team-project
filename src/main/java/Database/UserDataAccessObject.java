@@ -1,9 +1,8 @@
 package Database;
 
-import DataAccess.UserDataAccessInterface;
-import DataAccess.OrganizationDataAccessInterface;
 import Entities.Organization;
 import Entities.User;
+import UseCases.JoinOrganization.JoinOrganizationUserDataAccessInterface;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -12,24 +11,11 @@ import java.sql.SQLException;
 import java.util.Optional;
 
 
-public class UserDataAccessObject implements UserDataAccessInterface {
-    private final OrganizationDataAccessInterface organizationDataAccess;
-
-    public UserDataAccessObject() {
-        this(new OrganizationDataAccessObject());
-    }
-
-    public UserDataAccessObject(OrganizationDataAccessInterface organizationDataAccess) {
-        if (organizationDataAccess == null) {
-            throw new IllegalArgumentException("Organization data access is required.");
-        }
-        this.organizationDataAccess = organizationDataAccess;
-    }
-
+public class UserDataAccessObject implements JoinOrganizationUserDataAccessInterface {
     @Override
     public void create(User user) throws SQLException {
         validateUser(user);
-        String organizationName = getOrganizationName(user);
+        String organizationName = getOptionalOrganizationName(user);
         String sql = "INSERT INTO public.users (username, password, organization_name) VALUES (?, ?, ?)";
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -82,8 +68,9 @@ public class UserDataAccessObject implements UserDataAccessInterface {
                 organizationName = results.getString("organization_name");
             }
         }
-        Organization organization = organizationDataAccess.findByName(organizationName)
-                .orElseThrow(() -> new SQLException("User organization was not found."));
+        Organization organization = organizationName == null
+                ? null
+                : Organization.OrganizationFactory(organizationName, null);
         User user = User.UserFactory(foundUsername, password, null);
         user.setOrganization(organization);
         return Optional.of(user);
@@ -111,10 +98,22 @@ public class UserDataAccessObject implements UserDataAccessInterface {
 }
     private static String getOrganizationName(User user) {
         Organization organization = user.getOrganization();
-        if (organization == null || organization.getName() == null || organization.getName().isEmpty()) {
+        if (organization == null) {
             throw new IllegalArgumentException("One organization is required.");
         }
-        return organization.getName();
+        return validateOrganizationName(organization.getName());
+    }
+
+    private static String getOptionalOrganizationName(User user) {
+        Organization organization = user.getOrganization();
+        return organization == null ? null : validateOrganizationName(organization.getName());
+    }
+
+    private static String validateOrganizationName(String name) {
+        if (name == null || name.isEmpty()) {
+            throw new IllegalArgumentException("Organization name is required.");
+        }
+        return name;
     }
 
     private static void validateUser(User user) {
