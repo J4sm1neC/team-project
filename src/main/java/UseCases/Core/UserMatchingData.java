@@ -11,6 +11,9 @@ public class UserMatchingData {
     private HashSet<String> collisions;
     private HashSet<String> outgoings;
     private HashSet<String> incomings;
+    private String preferredAge;
+    private String preferredDepartment;
+    private String preferredGender;
 
     public UserMatchingData(String username) {
         this.username = username;
@@ -78,5 +81,29 @@ public class UserMatchingData {
 
     public void removeIncoming(String incoming) {
         incomings.remove(incoming);
+    }
+
+    public String getPreferredAge() {
+        return preferredAge;
+    }
+
+    public void setPreferredAge(String preferredAge) {
+        this.preferredAge = preferredAge;
+    }
+
+    public String getPreferredDepartment() {
+        return preferredDepartment;
+    }
+
+    public void setPreferredDepartment(String preferredDepartment) {
+        this.preferredDepartment = preferredDepartment;
+    }
+
+    public String getPreferredGender() {
+        return preferredGender;
+    }
+
+    public void setPreferredGender(String preferredGender) {
+        this.preferredGender = preferredGender;
     }
 }

@@ -9,5 +9,7 @@ public interface UserMatchingDataAccessInterface {
 
     void update(UserMatchingData matchingData) throws SQLException;
 
+    void updatePreferences(UserMatchingData matchingData) throws SQLException;
+
     Optional<UserMatchingData> findByUsername(String username) throws SQLException;
 }

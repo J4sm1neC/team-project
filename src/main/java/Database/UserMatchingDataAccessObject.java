@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.HashSet;
 import java.util.Optional;
 
@@ -15,12 +16,14 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
     public void create(UserMatchingData matchingData) throws SQLException {
         validateMatchingData(matchingData);
         String sql = "INSERT INTO public.user_matching_data "
-                + "(username, seen, collisions, outgoing, incoming) VALUES (?, ?, ?, ?, ?)";
+                + "(username, seen, collisions, outgoing, incoming, preferred_age, "
+                + "preferred_department, preferred_gender) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = UserDataAccessObject.openConnection()) {
             Array[] arrays = createArrays(connection, matchingData);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, matchingData.getUsername());
                 bindArrays(statement, arrays, 2);
+                bindPreferences(statement, matchingData, 6);
                 if (statement.executeUpdate() != 1) {
                     throw new SQLException("Creating user matching data did not insert exactly one row.");
                 }
@@ -32,12 +35,14 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
     public void update(UserMatchingData matchingData) throws SQLException {
         validateMatchingData(matchingData);
         String sql = "UPDATE public.user_matching_data "
-                + "SET seen = ?, collisions = ?, outgoing = ?, incoming = ? WHERE username = ?";
+                + "SET seen = ?, collisions = ?, outgoing = ?, incoming = ?, preferred_age = ?, "
+                + "preferred_department = ?, preferred_gender = ? WHERE username = ?";
         try (Connection connection = UserDataAccessObject.openConnection()) {
             Array[] arrays = createArrays(connection, matchingData);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 bindArrays(statement, arrays, 1);
-                statement.setString(5, matchingData.getUsername());
+                bindPreferences(statement, matchingData, 5);
+                statement.setString(8, matchingData.getUsername());
                 if (statement.executeUpdate() != 1) {
                     throw new SQLException("Updating user matching data did not update exactly one row.");
                 }
@@ -46,9 +51,26 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
     }
 
     @Override
+    public void updatePreferences(UserMatchingData matchingData) throws SQLException {
+        validatePreferences(matchingData);
+        String sql = "UPDATE public.user_matching_data "
+                + "SET preferred_age = ?, preferred_department = ?, preferred_gender = ? "
+                + "WHERE username = ?";
+        try (Connection connection = UserDataAccessObject.openConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            bindPreferences(statement, matchingData, 1);
+            statement.setString(4, matchingData.getUsername());
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Updating user matching preferences did not update exactly one row.");
+            }
+        }
+    }
+
+    @Override
     public Optional<UserMatchingData> findByUsername(String username) throws SQLException {
         validateUsername(username);
-        String sql = "SELECT username, seen, collisions, outgoing, incoming "
+        String sql = "SELECT username, seen, collisions, outgoing, incoming, preferred_age, "
+                + "preferred_department, preferred_gender "
                 + "FROM public.user_matching_data WHERE username = ?";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -61,8 +83,11 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
                 UserMatchingData matchingData = new UserMatchingData(results.getString("username"));
                 matchingData.setSeenOthers(readValues(results, "seen"));
                 matchingData.setCollisions(readValues(results, "collisions"));
-                matchingData.setOutgoing(readValues(results, "outgoing"));
-                matchingData.setIncoming(readValues(results, "incoming"));
+                matchingData.setOutgoings(readValues(results, "outgoing"));
+                matchingData.setIncomings(readValues(results, "incoming"));
+                matchingData.setPreferredAge(results.getString("preferred_age"));
+                matchingData.setPreferredDepartment(results.getString("preferred_department"));
+                matchingData.setPreferredGender(results.getString("preferred_gender"));
                 return Optional.of(matchingData);
             }
         }
@@ -82,6 +107,23 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
             throws SQLException {
         for (int i = 0; i < arrays.length; i++) {
             statement.setArray(firstIndex + i, arrays[i]);
+        }
+    }
+
+    private static void bindPreferences(
+            PreparedStatement statement, UserMatchingData matchingData, int firstIndex)
+            throws SQLException {
+        bindNullableText(statement, firstIndex, matchingData.getPreferredAge());
+        bindNullableText(statement, firstIndex + 1, matchingData.getPreferredDepartment());
+        bindNullableText(statement, firstIndex + 2, matchingData.getPreferredGender());
+    }
+
+    private static void bindNullableText(PreparedStatement statement, int index, String value)
+            throws SQLException {
+        if (value == null) {
+            statement.setNull(index, Types.VARCHAR);
+        } else {
+            statement.setString(index, value);
         }
     }
 
@@ -114,8 +156,15 @@ public class UserMatchingDataAccessObject implements UserMatchingDataAccessInter
                 || matchingData.getCollisions() == null
                 || matchingData.getOutgoings() == null
                 || matchingData.getIncomings() == null) {
-            throw new IllegalArgumentException("Matching data sets are required.");
+            throw new IllegalArgumentException("Matching data collections are required.");
         }
+    }
+
+    private static void validatePreferences(UserMatchingData matchingData) {
+        if (matchingData == null) {
+            throw new IllegalArgumentException("User matching data is required.");
+        }
+        validateUsername(matchingData.getUsername());
     }
 
     private static void validateUsername(String username) {
