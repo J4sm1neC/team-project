@@ -12,12 +12,14 @@ public class MusicProfileGenerator {
         if (spotifyUserId == null || spotifyUserId.isEmpty()) {
             throw new IllegalArgumentException("A demo Spotify user ID is required.");
         }
+        GeneratorManager generator = GeneratorManager.getInstance();
+        String[] trackAndArtist = generator.generateRandomMusicTrackAndArtist();
         return new MusicProfile(
                 spotifyUserId,
-                GeneratorManager.getInstance().generateRandomNoun(),
-                GeneratorManager.getInstance().generateRandomName(),
-                GeneratorManager.getInstance().generateRandomName(),
-                GeneratorManager.getInstance().generateRandomAdjective()
+                trackAndArtist[0],
+                generator.generateRandomMusicArtist(),
+                trackAndArtist[1],
+                generator.generateRandomMusicGenre()
         );
     }
 
