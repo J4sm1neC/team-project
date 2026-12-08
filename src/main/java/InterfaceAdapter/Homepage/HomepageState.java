@@ -46,10 +46,16 @@ public class HomepageState implements State {
     public static final class MatchCard {
         private final String username;
         private final String profilePictureUrl;
+        private final String spotifyTopSong;
 
         public MatchCard(String username, String profilePictureUrl) {
+            this(username, profilePictureUrl, "");
+        }
+
+        public MatchCard(String username, String profilePictureUrl, String spotifyTopSong) {
             this.username = username;
             this.profilePictureUrl = profilePictureUrl;
+            this.spotifyTopSong = spotifyTopSong;
         }
 
         public String getUsername() {
@@ -58,6 +64,10 @@ public class HomepageState implements State {
 
         public String getProfilePictureUrl() {
             return profilePictureUrl;
+        }
+
+        public String getSpotifyTopSong() {
+            return spotifyTopSong;
         }
     }
 }
