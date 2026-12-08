@@ -26,66 +26,71 @@ Many employees at large organizations struggle to make friends with/get to know 
 
 ### User Story 1
 
-As a lonely employee I want to know which of my coworkers share interests with me through a matching system
+As a lonely employee, I want to know which of my coworkers share interests with me through viewing their profiles
 
 ### User Story 2
 
-As a User, I want to create and be able to edit a profile that adequately represents my character
+As a user, I want to create and to be able to create and edit a profile that adequately represents my character
 
 ### User Story 3
 
-As a remote employee, I want to connect with my colleagues digitally through joining an organization to feel more included in my workplace
+As a remote employee, I want to connect with my colleagues digitally through joining an organization to feel more included in the workplace.
 
 ### User Story 4
 
-As a manager, I want to prevent workers in direct power imbalances from being friends, through a filtering system
+As a manager, I want to prevent workers in direct power imbalances from being friends, and for similar coworkers to become friends through a matching and filtering system.
 
 ### User Story 5
 
-As an organization, I want to facilitate collaboration between employees in order to increase productivity through creating an organization
+As an organization, I want to facilitate collaboration between employees by allowing them to sign up for this program
 
 ---
 
 ## Use Cases 1
-Sign Up
+Core
 ### Use Case 2
-Log In
+Edit User Profile
 ### Use Case 3
-Log Out
+Fill Questionnnaire
 ### Use Case 4
 Join Organization
 ### Use Case 5
-View own Profile
+Login
 ### Use Case 6
-Edit Profile
+Logout
 ### Use Case 7
-View Matches
+Matching System
 ### Use Case 8
-Suggest Matches
+Sign Up
 ### Use Case 9
-Show Home Page
+Spotify Authorization
 ### Use Case 10
-Create Organization
+Suggest
 ### Use Case 11
-Edit Organization
-
+Update Match Data
+### Use Case 12
+View Homepage
+### Use Case 13
+View User Data
 ---
 
 ## Minimal Viable Product (MVP)
 
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| Name | Sign Up |
-| Name | Log In |
-| Name | Log Out |
-| Name | Join Organization |
-| Name | View Own Profile |
-| Name | Edit Profile |
-| Name | View Matches |
-| Name | Suggest Matches |
-| Name | Show Home Page |
-| Name | Create Organization |
-| Name | Edit Organization |
+| Jasmine | Sign Up |
+| Jasmine | Log In |
+| Jasmine | Log Out |
+| Shreya | Join Organization |
+| Jack | Core |
+| Jasmine | Edit User Profile |
+| Jasmine | Fill Questionnaire |
+| Jack | Suggest Matches |
+| Ellicia | View Home Page |
+| Ellicia/Jack | Spotify Authorization |
+| Jack | Update Matches |
+| Jasmine | View User Data |
+| Jack | Matching System |
 
 ---
 
@@ -95,37 +100,37 @@ Edit Organization
 User
 
 ### Entity 2
-User Factory
+User Profile
 
 ### Entity 3
 Organization
 
 ### Entity 4
-Organization Factory
-
-(Add additional entities as needed.)
+Department
 
 ---
 
 ## API Usage
 
 **API Name:**
-Spotify API?
-**Documentation:** [Link]
+Spotify API
+**Documentation:**
 https://developer.spotify.com/documentation/web-api
 https://developer.spotify.com
 **How it is used in the program:**
-potential use in allowing users to display their favourite songs on their profiles?
+The Spotify API is used in our program to connect users over shared interests, we fetch their data from Spotify (i.e. Top Genre, Top Artist, Top Song...), we then use this data in order to improve our matching efficiency through matching users with similar listening data!
 
 ---
 
 ## Design Diagrams
 
 ### UML Class Diagram
-Generate this later
 
-### Sequence Diagrams
-Generate this later
+Paths for the most important UML Diagrams are below!
+
+/team-project/output/MatchingSystem.puml
+/team-project/output/Suggest.puml
+/team-project/output/UseCases.puml
 
 ---
 
@@ -137,4 +142,4 @@ Generate this later
 
 ## Notes
 
-- This project assumes that all users are using the app with intentions to make friends and act ethically
+- This project assumes that all users are using the app with intentions to make friends and act ethically!
