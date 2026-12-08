@@ -37,6 +37,7 @@ import InterfaceAdapter.ViewManagerModel;
 import InterfaceAdapter.ViewManagerModelListener;
 import InterfaceAdapter.ViewModelListener;
 import UseCases.Core.MatchingManager;
+import UseCases.InitializeDomain.InitializeDomainInteractor;
 import UseCases.EditUserProfile.EditUserProfileInputBoundary;
 import UseCases.EditUserProfile.EditUserProfileInteractor;
 import UseCases.FillQuestionnaire.FillQuestionnaireInputBoundary;
@@ -128,11 +129,19 @@ public class Landingpage {
 
         LoginPresenter loginPresenter = new LoginPresenter(
                 loginViewModel, loggedInViewModel, viewManagerModel);
+        InitializeDomainInteractor initializeDomainInteractor = new InitializeDomainInteractor(
+                userDataAccessObject,
+                userProfileDataAccessObject,
+                userInfoDataAccessObject,
+                userMatchingDataAccessObject,
+                departmentDataAccessObject,
+                spotifyMusicProfileDataAccessObject);
         LoginInputBoundary loginInteractor = new LoginInteractor(
                 userDataAccessObject,
                 userProfileDataAccessObject,
                 userInfoDataAccessObject,
                 userMatchingDataAccessObject,
+                initializeDomainInteractor,
                 loginPresenter);
         LoginController loginController = new LoginController(loginInteractor);
 

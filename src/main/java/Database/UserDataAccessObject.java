@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -98,6 +100,27 @@ public class UserDataAccessObject implements
         User user = User.UserFactory(foundUsername, password, null);
         user.setOrganization(organization);
         return Optional.of(user);
+    }
+
+    @Override
+    public List<User> findByOrganization(String organizationName) throws SQLException {
+        validateOrganizationName(organizationName);
+        String sql = "SELECT username, password FROM public.users "
+                + "WHERE organization_name = ? ORDER BY username";
+        try (Connection connection = openConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, organizationName);
+            try (ResultSet results = statement.executeQuery()) {
+                List<User> users = new ArrayList<>();
+                while (results.next()) {
+                    User user = User.UserFactory(
+                            results.getString("username"), results.getString("password"), null);
+                    user.setOrganization(Organization.OrganizationFactory(organizationName, null));
+                    users.add(user);
+                }
+                return users;
+            }
+        }
     }
 
     @Override
