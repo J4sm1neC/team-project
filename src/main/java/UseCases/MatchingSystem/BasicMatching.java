@@ -2,15 +2,15 @@ package UseCases.MatchingSystem;
 
 import Entities.User;
 import UseCases.Core.MatchedCandidate;
+import UseCases.Core.MusicProfile;
 import UseCases.Core.UseCaseManager;
 import UseCases.Core.UserContainer;
-import java.util.*;
-
-//client id: b35d82ba6c844a83b07b3cb18628601e
-//client secret: c522446f32a64152bc0a053a034a2e65
-
-//client id: b35d82ba6c844a83b07b3cb18628601e
-//client secret: c522446f32a64152bc0a053a034a2e65
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.PriorityQueue;
 
 public class BasicMatching implements MatchingSystemInterface {
     @Override
@@ -45,16 +45,34 @@ public class BasicMatching implements MatchingSystemInterface {
         return transformWinners(winners);
     }
 
-    private Integer calcScore(UserContainer source, UserContainer other) {
+    private int calcScore(UserContainer source, UserContainer other) {
         int matches = 0;
         HashMap<String, Object> sourceData = source.getUserQuestionnaireData().getData();
         HashMap<String, Object> otherData = other.getUserQuestionnaireData().getData();
         for (String key : sourceData.keySet()) {
-            if (sourceData.get(key).equals(otherData.get(key))) {
+            Object sourceAnswer = sourceData.get(key);
+            if (sourceAnswer != null && Objects.equals(sourceAnswer, otherData.get(key))) {
                 matches += 1;
             }
         }
+
+        MusicProfile sourceMusic = source.getMusicProfile();
+        MusicProfile otherMusic = other.getMusicProfile();
+        if (sourceMusic != null && otherMusic != null) {
+            matches += matchingValue(sourceMusic.getTopTrack(), otherMusic.getTopTrack());
+            matches += matchingValue(sourceMusic.getTopArtist(), otherMusic.getTopArtist());
+            matches += matchingValue(sourceMusic.getTopTrackArtist(), otherMusic.getTopTrackArtist());
+            matches += matchingValue(sourceMusic.getTopGenre(), otherMusic.getTopGenre());
+        }
         return matches;
+    }
+
+    private static int matchingValue(String sourceValue, String otherValue) {
+        if (sourceValue == null || otherValue == null
+                || sourceValue.trim().isEmpty() || otherValue.trim().isEmpty()) {
+            return 0;
+        }
+        return sourceValue.trim().equalsIgnoreCase(otherValue.trim()) ? 1 : 0;
     }
 
     private MatchedCandidate[] transformWinners(PriorityQueue<MatchedCandidate> winners) {

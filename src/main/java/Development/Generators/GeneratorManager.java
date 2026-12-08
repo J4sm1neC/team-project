@@ -11,45 +11,39 @@ public class GeneratorManager {
     private static GeneratorManager instance;
     private String[] nounsBank;
     private String[] adjectivesBank;
+    private String[] musicGenresBank;
+    private String[] musicArtistsBank;
+    private String[] musicTrackArtistsBank;
 
     private GeneratorManager() {
         populateNounsBank();
         populateAdjectivesBank();
+        musicGenresBank = readBank("music-genres.txt");
+        musicArtistsBank = readBank("music-artists.txt");
+        musicTrackArtistsBank = readBank("music-track-artists.txt");
     }
 
     private void populateNounsBank() {
-        InputStream resource = GeneratorManager.class.getResourceAsStream(
-                "/english-nouns-capitalized.txt");
-        if (resource == null) {
-            throw new IllegalStateException("Missing resource: english-nouns-capitalized.txt");
-        }
-
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(resource, StandardCharsets.UTF_8))) {
-            nounsBank = reader.lines()
-                    .filter(noun -> !noun.isEmpty())
-                    .toArray(String[]::new);
-        } catch (IOException exception) {
-            throw new UncheckedIOException(
-                    "Failed to read english-nouns-capitalized.txt", exception);
-        }
+        nounsBank = readBank("english-nouns-capitalized.txt");
     }
 
     private void populateAdjectivesBank() {
-        InputStream resource = GeneratorManager.class.getResourceAsStream(
-                "/english-adjectives-capitalized.txt");
+        adjectivesBank = readBank("english-adjectives-capitalized.txt");
+    }
+
+    private String[] readBank(String resourceName) {
+        InputStream resource = GeneratorManager.class.getResourceAsStream("/" + resourceName);
         if (resource == null) {
-            throw new IllegalStateException("Missing resource: english-adjectives-capitalized.txt");
+            throw new IllegalStateException("Missing resource: " + resourceName);
         }
 
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(resource, StandardCharsets.UTF_8))) {
-            adjectivesBank = reader.lines()
-                    .filter(adjective -> !adjective.isEmpty())
+            return reader.lines()
+                    .filter(value -> !value.isEmpty())
                     .toArray(String[]::new);
         } catch (IOException exception) {
-            throw new UncheckedIOException(
-                    "Failed to read english-adjectives-capitalized.txt", exception);
+            throw new UncheckedIOException("Failed to read " + resourceName, exception);
         }
     }
 
@@ -106,5 +100,29 @@ public class GeneratorManager {
 
     public String generateRandomName() {
         return generateRandomAdjective() + generateRandomNoun();
+    }
+
+    public String generateRandomMusicGenre() {
+        return randomMusicValue(musicGenresBank, "music-genres.txt");
+    }
+
+    public String generateRandomMusicArtist() {
+        return randomMusicValue(musicArtistsBank, "music-artists.txt");
+    }
+
+    public String[] generateRandomMusicTrackAndArtist() {
+        String[] trackAndArtist = randomMusicValue(musicTrackArtistsBank, "music-track-artists.txt")
+                .split("\\|", 2);
+        if (trackAndArtist.length != 2 || trackAndArtist[0].isEmpty() || trackAndArtist[1].isEmpty()) {
+            throw new IllegalStateException("Music track entries must use the format track|artist.");
+        }
+        return trackAndArtist;
+    }
+
+    private static String randomMusicValue(String[] bank, String resourceName) {
+        if (bank.length == 0) {
+            throw new IllegalStateException("Resource is empty: " + resourceName);
+        }
+        return bank[(int) (Math.random() * bank.length)];
     }
 }
