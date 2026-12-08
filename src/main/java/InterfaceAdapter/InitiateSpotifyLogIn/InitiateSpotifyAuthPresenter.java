@@ -1,7 +1,0 @@
-package InterfaceAdapter.InitiateSpotifyLogIn;
-
-import UseCases.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthOutputBoundary;
-import UseCases.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthOutputData;
-
-public class InitiateSpotifyAuthPresenter {
-}
