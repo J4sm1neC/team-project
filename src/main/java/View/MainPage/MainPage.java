@@ -15,6 +15,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.ArrayList;
@@ -193,21 +194,62 @@ public class MainPage extends JPanel implements ViewModelListener, ViewManagerMo
     }
 
     private ImageIcon loadAvatar(String imageLocation, int size) {
-        if (imageLocation == null || imageLocation.trim().isEmpty()) {
+        URL imageUrl = resolveImageUrl(imageLocation);
+        if (imageUrl == null) {
             return null;
         }
-
-        ImageIcon icon;
-        try {
-            icon = new ImageIcon(new URL(imageLocation));
-        } catch (MalformedURLException exception) {
-            icon = new ImageIcon(imageLocation);
-        }
+        ImageIcon icon = new ImageIcon(imageUrl);
         if (icon.getIconWidth() <= 0 || icon.getIconHeight() <= 0) {
             return null;
         }
         Image scaledImage = icon.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
         return new ImageIcon(scaledImage);
+    }
+
+    static URL resolveImageUrl(String imageLocation) {
+        if (imageLocation == null || imageLocation.trim().isEmpty()) {
+            return null;
+        }
+
+        String location = imageLocation.trim();
+        try {
+            return new URL(location);
+        } catch (MalformedURLException ignored) {
+            location = location.replace('\\', '/');
+        }
+
+        while (location.startsWith("./")) {
+            location = location.substring(2);
+        }
+        while (location.startsWith("/")) {
+            location = location.substring(1);
+        }
+        location = stripPrefix(location, "src/main/resources/");
+        location = stripPrefix(location, "resources/");
+
+        URL resource = MainPage.class.getClassLoader().getResource(location);
+        if (resource == null && !location.contains("/")) {
+            resource = MainPage.class.getClassLoader().getResource("pfp/" + location);
+        }
+        if (resource != null) {
+            return resource;
+        }
+
+        File file = new File(imageLocation);
+        if (file.isFile()) {
+            try {
+                return file.toURI().toURL();
+            } catch (MalformedURLException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static String stripPrefix(String path, String prefix) {
+        return path.regionMatches(true, 0, prefix, 0, prefix.length())
+                ? path.substring(prefix.length())
+                : path;
     }
 
     private JPanel createUserDataPage() {
