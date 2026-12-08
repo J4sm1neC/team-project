@@ -16,6 +16,9 @@ import UseCases.InitializeDomain.InitializeDomainInteractor;
 import UseCases.Core.UserMatchingData;
 import UseCases.Core.UserQuestionnaireData;
 import UseCases.Core.UseCaseManager;
+import UseCases.FillQuestionnaire.FillQuestionnaireInputData;
+import UseCases.FillQuestionnaire.FillQuestionnaireInteractor;
+import UseCases.FillQuestionnaire.FillQuestionnaireOutputBoundary;
 import UseCases.Login.LoginInputData;
 import UseCases.Login.LoginInteractor;
 import UseCases.Login.LoginOutputBoundary;
@@ -185,6 +188,41 @@ public class AuthenticationUseCasesIntegrationTest {
         assertEquals(1, loginOutput.successCount);
         assertEquals(2, UseCaseManager.getInstance().getUserContainers().size());
         assertTrue(UseCaseManager.getInstance().getCurrentOrg().getMembers().containsKey("bob"));
+        assertEquals("bob", MatchingManager.getInstance()
+                .getCandidates().get(0).getCandidate().getUsername());
+    }
+
+    @Test
+    public void questionnaireCompletionLoadsOrganizationSuggestionsWithoutRelogin() {
+        InMemoryUserDataAccess userDataAccess = new InMemoryUserDataAccess();
+        InMemoryUserProfileDataAccess profileDataAccess = new InMemoryUserProfileDataAccess();
+        InMemoryUserInfoDataAccess userInfoDataAccess = new InMemoryUserInfoDataAccess();
+        InMemoryUserMatchingDataAccess userMatchingDataAccess = new InMemoryUserMatchingDataAccess();
+        Organization organization = Organization.OrganizationFactory("Acme", null);
+        User alice = User.UserFactory("alice", "secret", createProfile("alice"));
+        User bob = User.UserFactory("bob", "secret", createProfile("bob"));
+        alice.setOrganization(organization);
+        bob.setOrganization(organization);
+        userDataAccess.create(alice);
+        userDataAccess.create(bob);
+        profileDataAccess.create("bob", createProfile("bob"));
+        userInfoDataAccess.create(createQuestionnaire("bob"));
+        userMatchingDataAccess.create(new UserMatchingData("bob"));
+        UseCaseManager.getInstance().setCurrentUser(alice);
+
+        MatchingManager.getInstance().setMatchingSystemObject(new BasicMatching());
+        FillQuestionnaireOutputSpy output = new FillQuestionnaireOutputSpy();
+        FillQuestionnaireInteractor interactor = new FillQuestionnaireInteractor(
+                userInfoDataAccess,
+                userMatchingDataAccess,
+                createDomainInitializer(
+                        userDataAccess, profileDataAccess, userInfoDataAccess, userMatchingDataAccess),
+                output);
+        interactor.execute(new FillQuestionnaireInputData(
+                "Balanced", "Coffee", "Stay in", "Travel", "Beach", "Early bird", "Cereal"));
+
+        assertEquals(1, output.successCount);
+        assertEquals(2, UseCaseManager.getInstance().getUserContainers().size());
         assertEquals("bob", MatchingManager.getInstance()
                 .getCandidates().get(0).getCandidate().getUsername());
     }
@@ -407,6 +445,20 @@ public class AuthenticationUseCasesIntegrationTest {
         @Override
         public void prepareSuccessView() {
             successCount++;
+        }
+
+        private static final class FillQuestionnaireOutputSpy implements FillQuestionnaireOutputBoundary {
+            private int successCount;
+
+            @Override
+            public void prepareSuccessView() {
+                successCount++;
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                throw new AssertionError(errorMessage);
+            }
         }
 
         @Override

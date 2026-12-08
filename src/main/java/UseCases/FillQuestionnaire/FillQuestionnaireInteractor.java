@@ -5,6 +5,7 @@ import UseCases.Core.UserQuestionnaireData;
 import UseCases.Core.UserContainer;
 import UseCases.Core.UserMatchingData;
 import UseCases.Core.MatchingManager;
+import UseCases.InitializeDomain.InitializeDomainInteractor;
 
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -16,14 +17,17 @@ import Entities.User;
 public class FillQuestionnaireInteractor implements FillQuestionnaireInputBoundary{
     private final UserInfoDataAccessInterface userInfoDataAccessObject;
     private final UserMatchingDataAccessInterface userMatchingDataAccessObject;
+    private final InitializeDomainInteractor initializeDomainInteractor;
     private final FillQuestionnaireOutputBoundary presenter;
 
     public FillQuestionnaireInteractor(
             UserInfoDataAccessInterface userInfoDataAccessObject,
             UserMatchingDataAccessInterface userMatchingDataAccessObject,
+            InitializeDomainInteractor initializeDomainInteractor,
             FillQuestionnaireOutputBoundary presenter) {
         this.userInfoDataAccessObject = userInfoDataAccessObject;
         this.userMatchingDataAccessObject = userMatchingDataAccessObject;
+        this.initializeDomainInteractor = initializeDomainInteractor;
         this.presenter = presenter;
     }
 
@@ -64,17 +68,22 @@ public class FillQuestionnaireInteractor implements FillQuestionnaireInputBounda
             try {
                 userInfoDataAccessObject.create(questionnaireData);
                 userMatchingDataAccessObject.create(matchingData);
-
-                HashMap<String, UserContainer> userContainers = new HashMap<>();
-                userContainers.put(user.getUsername(),
-                        new UserContainer(user, questionnaireData, matchingData, null));
+            } catch (SQLException e) {
+                presenter.prepareFailView("Unable to save questionnaire and matching data.");
+                return;
+            }
+            try {
+                HashMap<String, UserContainer> userContainers =
+                        initializeDomainInteractor.execute(
+                                user, new UserContainer(user, questionnaireData, matchingData, null));
                 UseCaseManager manager = UseCaseManager.getInstance();
                 manager.setUserContainers(userContainers);
                 manager.setCurrentOrg(user.getOrganization());
                 MatchingManager.getInstance().clearCandidates();
                 presenter.prepareSuccessView();
             } catch (SQLException e) {
-                presenter.prepareFailView("Unable to save questionnaire and matching data.");
+                presenter.prepareFailView(
+                        "Questionnaire was saved, but organization suggestions could not be loaded. Please log in again.");
             }
         }
     }

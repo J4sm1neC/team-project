@@ -104,6 +104,13 @@ public class Landingpage {
         DepartmentDataAccessObject departmentDataAccessObject = new DepartmentDataAccessObject();
 
         MatchingManager.getInstance().setMatchingSystemObject(new BasicMatching());
+        InitializeDomainInteractor initializeDomainInteractor = new InitializeDomainInteractor(
+                userDataAccessObject,
+                userProfileDataAccessObject,
+                userInfoDataAccessObject,
+                userMatchingDataAccessObject,
+                departmentDataAccessObject,
+                spotifyMusicProfileDataAccessObject);
 
         SignUpPresenter signUpPresenter = new SignUpPresenter(signUpViewModel, viewManagerModel);
         SignUpInputBoundary signUpInteractor = new SignUpInteractor(
@@ -123,19 +130,15 @@ public class Landingpage {
         FillQuestionnairePresenter fillQuestionnairePresenter = new FillQuestionnairePresenter(
                 viewManagerModel, fillQuestionnaireViewModel, homepageViewModel);
         FillQuestionnaireInputBoundary fillQuestionnaireInteractor = new FillQuestionnaireInteractor(
-                userInfoDataAccessObject, userMatchingDataAccessObject, fillQuestionnairePresenter);
+                userInfoDataAccessObject,
+                userMatchingDataAccessObject,
+                initializeDomainInteractor,
+                fillQuestionnairePresenter);
         FillQuestionnaireController fillQuestionnaireController =
                 new FillQuestionnaireController(fillQuestionnaireInteractor);
 
         LoginPresenter loginPresenter = new LoginPresenter(
                 loginViewModel, loggedInViewModel, viewManagerModel);
-        InitializeDomainInteractor initializeDomainInteractor = new InitializeDomainInteractor(
-                userDataAccessObject,
-                userProfileDataAccessObject,
-                userInfoDataAccessObject,
-                userMatchingDataAccessObject,
-                departmentDataAccessObject,
-                spotifyMusicProfileDataAccessObject);
         LoginInputBoundary loginInteractor = new LoginInteractor(
                 userDataAccessObject,
                 userProfileDataAccessObject,
