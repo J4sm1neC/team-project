@@ -9,8 +9,8 @@ public class SpotifyConfig {
     private final URI redirectUri;
 
     public SpotifyConfig() {
-        this(System.getenv("SPOTIFY_CLIENT_ID"),
-                URI.create(System.getenv().getOrDefault("SPOTIFY_REDIRECT_URI", DEFAULT_REDIRECT_URI)));
+        this(System.getenv("b35d82ba6c844a83b07b3cb18628601e"),
+                URI.create(System.getenv().getOrDefault("c522446f32a64152bc0a053a034a2e65", DEFAULT_REDIRECT_URI)));
     }
 
     public SpotifyConfig(String clientId, URI redirectUri) {

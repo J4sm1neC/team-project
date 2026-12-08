@@ -29,7 +29,6 @@ import UseCases.JoinOrganization.JoinOrganizationInputData;
 import UseCases.JoinOrganization.JoinOrganizationInteractor;
 import UseCases.JoinOrganization.JoinOrganizationOutputBoundary;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
