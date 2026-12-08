@@ -7,18 +7,19 @@ import InterfaceAdapter.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotify
 import javax.swing.*;
 import java.awt.*;
 import java.net.URI;
+import java.util.function.Supplier;
 
 public class SpotifyLogIn extends JPanel {
-    private final String userId;
+    private final Supplier<String> userIdSupplier;
     private final InitiateSpotifyAuthController controller;
     private final InitiateSpotifyAuthViewModel viewModel;
     private final JLabel statusLabel = new JLabel("Connect your Spotify account to continue.");
     private String openedAuthorizationUrl;
 
-    public SpotifyLogIn(String userId,
+    public SpotifyLogIn(Supplier<String> userIdSupplier,
                         InitiateSpotifyAuthController controller,
                         InitiateSpotifyAuthViewModel viewModel) {
-        this.userId = userId;
+        this.userIdSupplier = userIdSupplier;
         this.controller = controller;
         this.viewModel = viewModel;
 
@@ -42,6 +43,7 @@ public class SpotifyLogIn extends JPanel {
     }
 
     private void startSpotifyLogin(JButton button) {
+        String userId = userIdSupplier.get();
         if (userId == null || userId.trim().isEmpty()) {
             statusLabel.setText("Unable to start Spotify login: user is not identified.");
             return;

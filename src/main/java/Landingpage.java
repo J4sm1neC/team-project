@@ -5,6 +5,7 @@ import Database.UserInfoDataAccessObject;
 import Database.UserMatchingDataAccessObject;
 import Database.UserProfileDataAccessObject;
 import Database.SpotifyMusicProfileDataAccessObject;
+import Database.SpotifyAuthTokenDataAccessObject;
 import InterfaceAdapter.FillQuestionnaire.FillQuestionnaireController;
 import InterfaceAdapter.FillQuestionnaire.FillQuestionnairePresenter;
 import InterfaceAdapter.FillQuestionnaire.FillQuestionnaireViewModel;
@@ -21,6 +22,11 @@ import InterfaceAdapter.Login.LoginState;
 import InterfaceAdapter.Login.LoginViewModel;
 import InterfaceAdapter.Logout.LogoutController;
 import InterfaceAdapter.Logout.LogoutPresenter;
+import InterfaceAdapter.SpotifyAuthorization.CompleteSpotifyAuth.CompleteSpotifyAuthController;
+import InterfaceAdapter.SpotifyAuthorization.CompleteSpotifyAuth.CompleteSpotifyAuthPresenter;
+import InterfaceAdapter.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthController;
+import InterfaceAdapter.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthPresenter;
+import InterfaceAdapter.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthViewModel;
 import InterfaceAdapter.SignUp.SignUpController;
 import InterfaceAdapter.SignUp.SignUpPresenter;
 import InterfaceAdapter.SignUp.SignUpViewModel;
@@ -44,14 +50,24 @@ import UseCases.Logout.LogoutInteractor;
 import UseCases.MatchingSystem.BasicMatching;
 import UseCases.SignUp.SignUpInputBoundary;
 import UseCases.SignUp.SignUpInteractor;
+import UseCases.SpotifyAuthorization.CompleteSpotifyAuth.CompleteSpotifyAuthInputBoundary;
+import UseCases.SpotifyAuthorization.CompleteSpotifyAuth.CompleteSpotifyAuthInteractor;
+import UseCases.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthInputBoundary;
+import UseCases.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthInteractor;
 import UseCases.UpdateMatchData.MatchDataInputBoundary;
 import UseCases.UpdateMatchData.MatchDataInteractor;
 import UseCases.ViewHomepage.ViewHomepageInputBoundary;
 import UseCases.ViewHomepage.ViewHomepageInteractor;
 import UseCases.ViewUserData.ViewUserDataInputBoundary;
 import UseCases.ViewUserData.ViewUserDataInteractor;
+import UseCases.Core.UseCaseManager;
+import DataAccess.SpotifyDataAccessInterface;
+import SpotifyApi.SpotifyAuthorizationCallbackServer;
+import SpotifyApi.SpotifyConfig;
+import SpotifyApi.SpotifyDataAccessObject;
 import View.MainPage.MainPage;
 import View.ProfileSetup.JoinOrg;
+import View.ProfileSetup.SpotifyLogIn;
 import View.Questionaire.QuestionnaireView;
 
 import javax.swing.*;
@@ -73,6 +89,7 @@ public class Landingpage {
         FillQuestionnaireViewModel fillQuestionnaireViewModel = new FillQuestionnaireViewModel();
         HomepageViewModel homepageViewModel = new HomepageViewModel();
         UserDataViewModel userDataViewModel = new UserDataViewModel();
+        InitiateSpotifyAuthViewModel initiateSpotifyAuthViewModel = new InitiateSpotifyAuthViewModel();
 
         UserDataAccessObject userDataAccessObject = new UserDataAccessObject();
         UserProfileDataAccessObject userProfileDataAccessObject = new UserProfileDataAccessObject();
@@ -80,6 +97,8 @@ public class Landingpage {
         UserMatchingDataAccessObject userMatchingDataAccessObject = new UserMatchingDataAccessObject();
         SpotifyMusicProfileDataAccessObject spotifyMusicProfileDataAccessObject =
                 new SpotifyMusicProfileDataAccessObject();
+        SpotifyAuthTokenDataAccessObject spotifyAuthTokenDataAccessObject =
+                new SpotifyAuthTokenDataAccessObject();
         OrganizationDataAccessObject organizationDataAccessObject = new OrganizationDataAccessObject();
         DepartmentDataAccessObject departmentDataAccessObject = new DepartmentDataAccessObject();
 
@@ -145,6 +164,33 @@ public class Landingpage {
         HomepageController homepageController = new HomepageController(
                 viewHomepageInteractor, matchDataInteractor, viewUserDataInteractor);
 
+        SpotifyDataAccessInterface spotifyDataAccessObject =
+                new SpotifyDataAccessObject(new SpotifyConfig());
+        InitiateSpotifyAuthPresenter initiateSpotifyAuthPresenter =
+                new InitiateSpotifyAuthPresenter(initiateSpotifyAuthViewModel);
+        InitiateSpotifyAuthInputBoundary initiateSpotifyAuthInteractor =
+                new InitiateSpotifyAuthInteractor(spotifyDataAccessObject, initiateSpotifyAuthPresenter);
+        InitiateSpotifyAuthController initiateSpotifyAuthController =
+                new InitiateSpotifyAuthController(initiateSpotifyAuthInteractor);
+
+        CompleteSpotifyAuthPresenter completeSpotifyAuthPresenter =
+                new CompleteSpotifyAuthPresenter(homepageViewModel, viewManagerModel);
+        CompleteSpotifyAuthInputBoundary completeSpotifyAuthInteractor = new CompleteSpotifyAuthInteractor(
+                spotifyDataAccessObject,
+                spotifyAuthTokenDataAccessObject,
+                spotifyMusicProfileDataAccessObject,
+                userProfileDataAccessObject,
+                completeSpotifyAuthPresenter);
+        CompleteSpotifyAuthController completeSpotifyAuthController =
+                new CompleteSpotifyAuthController(completeSpotifyAuthInteractor);
+        try {
+            new SpotifyAuthorizationCallbackServer(
+                    completeSpotifyAuthController,
+                    initiateSpotifyAuthViewModel).start();
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException("Could not start the Spotify authorization callback server.", exception);
+        }
+
         JPanel root = new JPanel(new CardLayout());
         Map<String, JComponent> views = new LinkedHashMap<>();
         views.put(LoginViewModel.VIEW_NAME, new LoginPanel(
@@ -157,6 +203,15 @@ public class Landingpage {
                 new JoinOrg(joinOrganizationController, joinOrganizationViewModel));
         views.put(FillQuestionnaireViewModel.VIEW_NAME,
                 new QuestionnaireView(fillQuestionnaireController, fillQuestionnaireViewModel));
+        views.put(InitiateSpotifyAuthViewModel.VIEW_NAME, new SpotifyLogIn(
+                () -> {
+                    if (UseCaseManager.getInstance().getCurrentUser() == null) {
+                        return null;
+                    }
+                    return UseCaseManager.getInstance().getCurrentUser().getUsername();
+                },
+                initiateSpotifyAuthController,
+                initiateSpotifyAuthViewModel));
         views.put(HomepageViewModel.VIEW_NAME, new MainPage(
                 homepageController,
                 homepageViewModel,
@@ -168,6 +223,7 @@ public class Landingpage {
         root.add(views.get(SignUpViewModel.VIEW_NAME), SignUpViewModel.VIEW_NAME);
         root.add(views.get(JoinOrganizationViewModel.VIEW_NAME), JoinOrganizationViewModel.VIEW_NAME);
         root.add(views.get(FillQuestionnaireViewModel.VIEW_NAME), FillQuestionnaireViewModel.VIEW_NAME);
+        root.add(views.get(InitiateSpotifyAuthViewModel.VIEW_NAME), InitiateSpotifyAuthViewModel.VIEW_NAME);
         root.add(views.get(HomepageViewModel.VIEW_NAME), HomepageViewModel.VIEW_NAME);
 
         JFrame frame = new JFrame("Team Project");
