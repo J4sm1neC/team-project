@@ -1,6 +1,7 @@
 package InterfaceAdapter.FillQuestionnaire;
 
 import InterfaceAdapter.ViewManagerModel;
+import InterfaceAdapter.SpotifyAuthorization.InitiateSpotifyAuth.InitiateSpotifyAuthViewModel;
 import InterfaceAdapter.Homepage.HomepageViewModel;
 import UseCases.FillQuestionnaire.FillQuestionnaireOutputBoundary;
 
@@ -23,7 +24,7 @@ public class FillQuestionnairePresenter implements FillQuestionnaireOutputBounda
         fillQuestionnaireViewModel.notifyStateChanged();
         homepageViewModel.notifyStateChanged();
 
-        viewManagerModel.setState(HomepageViewModel.VIEW_NAME);
+        viewManagerModel.setState(InitiateSpotifyAuthViewModel.VIEW_NAME);
         viewManagerModel.notifyViewChanged();
     }
 
