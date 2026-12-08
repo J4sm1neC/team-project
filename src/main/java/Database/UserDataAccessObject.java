@@ -2,7 +2,9 @@ package Database;
 
 import Entities.Organization;
 import Entities.User;
+import UseCases.Login.LoginUserDataAccessInterface;
 import UseCases.JoinOrganization.JoinOrganizationUserDataAccessInterface;
+import UseCases.Logout.LogoutUserDataAccessInterface;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -18,7 +20,22 @@ import java.util.Optional;
 import java.util.Properties;
 
 
-public class UserDataAccessObject implements JoinOrganizationUserDataAccessInterface {
+public class UserDataAccessObject implements
+        JoinOrganizationUserDataAccessInterface,
+        LoginUserDataAccessInterface,
+        LogoutUserDataAccessInterface {
+    private String currentUsername;
+
+    @Override
+    public String getCurrentUsername() {
+        return currentUsername;
+    }
+
+    @Override
+    public void setCurrentUsername(String username) {
+        currentUsername = username;
+    }
+
     @Override
     public void create(User user) throws SQLException {
         validateUser(user);

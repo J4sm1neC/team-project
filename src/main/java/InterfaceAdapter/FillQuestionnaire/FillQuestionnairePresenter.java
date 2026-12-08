@@ -1,13 +1,7 @@
 package InterfaceAdapter.FillQuestionnaire;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import InterfaceAdapter.ViewModelListener;
 import InterfaceAdapter.ViewManagerModel;
 import InterfaceAdapter.Homepage.HomepageViewModel;
-import InterfaceAdapter.JoinOrganization.JoinOrganizationState;
-import InterfaceAdapter.Login.LoginViewModel;
 import UseCases.FillQuestionnaire.FillQuestionnaireOutputBoundary;
 
 
@@ -25,7 +19,8 @@ public class FillQuestionnairePresenter implements FillQuestionnaireOutputBounda
 
     @Override 
     public void prepareSuccessView() {
-        // on success, switch to homepage view
+        ((FillQuestionnaireState) fillQuestionnaireViewModel.getState()).setFillQuestionnaireError(null);
+        fillQuestionnaireViewModel.notifyStateChanged();
         homepageViewModel.notifyStateChanged();
 
         viewManagerModel.setState(HomepageViewModel.VIEW_NAME);
@@ -35,7 +30,7 @@ public class FillQuestionnairePresenter implements FillQuestionnaireOutputBounda
     @Override 
     public void prepareFailView(String error) {
         final FillQuestionnaireState fillQuestionnaireState = (FillQuestionnaireState) fillQuestionnaireViewModel.getState();
-        fillQuestionnaireState.setJoinOrganizationError(error);
+        fillQuestionnaireState.setFillQuestionnaireError(error);
         fillQuestionnaireViewModel.notifyStateChanged();
         
     }

@@ -2,8 +2,6 @@ package UseCases.UpdateMatchData;
 
 import BoundaryData.InputData;
 
-import java.util.Objects;
-
 public class MatchDataInputData extends InputData{
     private final String matchCandidateUsername;
     private final boolean swipe;

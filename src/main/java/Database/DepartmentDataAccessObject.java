@@ -14,7 +14,8 @@ public class DepartmentDataAccessObject implements DepartmentDataAccessInterface
     @Override
     public void create(Department department) throws SQLException {
         validateDepartment(department);
-        String sql = "INSERT INTO public.departments (organization_name, name) VALUES (?, ?)";
+        String sql = "INSERT INTO public.departments (organization_name, name, members) "
+                + "VALUES (?, ?, ARRAY[]::text[])";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, department.getOrganization().getName());
@@ -46,11 +47,10 @@ public class DepartmentDataAccessObject implements DepartmentDataAccessInterface
     public List<Department> findByUser(String username) throws SQLException {
         validateUsername(username);
         String sql = "SELECT o.organization_name, o.logo_url, d.name "
-                + "FROM public.user_departments ud "
-                + "JOIN public.departments d ON d.id = ud.department_id "
-                + "AND d.organization_name = ud.organization_name "
+                + "FROM public.departments d "
                 + "JOIN public.organization o ON o.organization_name = d.organization_name "
-                + "WHERE ud.username = ? ORDER BY d.name";
+                + "WHERE CAST(? AS text) = ANY(COALESCE(d.members, ARRAY[]::text[])) "
+                + "ORDER BY d.name";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
@@ -74,18 +74,19 @@ public class DepartmentDataAccessObject implements DepartmentDataAccessInterface
         validateUsername(username);
         validateDepartment(department);
         String organizationName = department.getOrganization().getName();
-        String sql = "INSERT INTO public.user_departments (username, department_id, organization_name) "
-                + "SELECT ?, d.id, d.organization_name "
-                + "FROM public.departments d JOIN public.users u "
-                + "ON u.username = ? AND u.organization_name = d.organization_name "
-                + "WHERE d.organization_name = ? AND d.name = ? "
-                + "ON CONFLICT (username, department_id) DO NOTHING";
+        String sql = "UPDATE public.departments d "
+                + "SET members = array_append(COALESCE(d.members, ARRAY[]::text[]), CAST(? AS text)) "
+                + "FROM public.users u "
+                + "WHERE u.username = ? AND u.organization_name = d.organization_name "
+                + "AND d.organization_name = ? AND d.name = ? "
+                + "AND array_position(COALESCE(d.members, ARRAY[]::text[]), CAST(? AS text)) IS NULL";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
             statement.setString(2, username);
             statement.setString(3, organizationName);
             statement.setString(4, department.getName());
+            statement.setString(5, username);
             return statement.executeUpdate() == 1;
         }
     }
@@ -94,15 +95,16 @@ public class DepartmentDataAccessObject implements DepartmentDataAccessInterface
     public boolean unassignFromUser(String username, Department department) throws SQLException {
         validateUsername(username);
         validateDepartment(department);
-        String sql = "DELETE FROM public.user_departments ud USING public.departments d "
-                + "WHERE ud.username = ? AND ud.department_id = d.id "
-                + "AND ud.organization_name = d.organization_name "
-                + "AND d.organization_name = ? AND d.name = ?";
+        String sql = "UPDATE public.departments "
+                + "SET members = array_remove(COALESCE(members, ARRAY[]::text[]), CAST(? AS text)) "
+                + "WHERE organization_name = ? AND name = ? "
+                + "AND CAST(? AS text) = ANY(COALESCE(members, ARRAY[]::text[]))";
         try (Connection connection = UserDataAccessObject.openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
             statement.setString(2, department.getOrganization().getName());
             statement.setString(3, department.getName());
+            statement.setString(4, username);
             return statement.executeUpdate() == 1;
         }
     }

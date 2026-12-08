@@ -1,190 +1,339 @@
 package View.MainPage;
 
-import InterfaceAdapter.EditUserProfile.EditUserProfileState;
-import InterfaceAdapter.EditUserProfile.EditUserProfileViewModel;
+import InterfaceAdapter.Homepage.HomepageController;
+import InterfaceAdapter.Homepage.HomepageState;
+import InterfaceAdapter.Homepage.HomepageViewModel;
 import InterfaceAdapter.Logout.LogoutController;
-import InterfaceAdapter.ViewUserData.ViewUserDataController;
+import InterfaceAdapter.UserData.UserDataController;
+import InterfaceAdapter.UserData.UserDataState;
+import InterfaceAdapter.UserData.UserDataViewModel;
+import InterfaceAdapter.ViewManagerModel;
+import InterfaceAdapter.ViewManagerModelListener;
+import InterfaceAdapter.ViewModelListener;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Collections;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
-public class MainPage extends JPanel {
-    private static final String TABS_PAGE = "tabs";
-    private static final String USER_PAGE = "user";
+public class MainPage extends JPanel implements ViewModelListener, ViewManagerModelListener {
+    private static final String HOME_PAGE = "home";
+    private static final String USER_DATA_PAGE = "user_data";
 
-    private final String currentUsername;
-    private final ViewUserDataController viewUserDataController;
+    private final HomepageController homepageController;
+    private final HomepageViewModel homepageViewModel;
+    private final UserDataController userDataController;
+    private final UserDataViewModel userDataViewModel;
     private final LogoutController logoutController;
-    private final EditUserProfileViewModel profileViewModel;
+    private final ViewManagerModel viewManagerModel;
     private final CardLayout pageLayout = new CardLayout();
     private final JPanel pages = new JPanel(pageLayout);
-    private final ProfileDisplay ownProfileDisplay = new ProfileDisplay();
-    private final ProfileDisplay selectedUserDisplay = new ProfileDisplay();
-    private final JLabel selectedUserError = new JLabel();
+    private final JPanel homePage = new JPanel(new BorderLayout());
+    private final JPanel userDataContent = new JPanel(new GridBagLayout());
 
-    /**
-     * Empty view constructor for callers that have not yet wired application data.
-     * Use the full constructor to load profiles and enable user cards.
-     */
-    public MainPage() {
-        this(Collections.emptyList(), Collections.emptyList(), null, null, null, null);
-    }
-
-    public MainPage(List<UserCardData> suggestedMatches,
-                    List<UserCardData> currentMatches,
-                    String currentUsername,
-                    ViewUserDataController viewUserDataController,
-                    EditUserProfileViewModel profileViewModel) {
-        this(suggestedMatches, currentMatches, currentUsername, viewUserDataController,
-                profileViewModel, null);
-    }
-
-    public MainPage(List<UserCardData> suggestedMatches,
-                    List<UserCardData> currentMatches,
-                    String currentUsername,
-                    ViewUserDataController viewUserDataController,
-                    EditUserProfileViewModel profileViewModel,
-                    LogoutController logoutController) {
-        this.currentUsername = currentUsername;
-        this.viewUserDataController = viewUserDataController;
-        this.profileViewModel = profileViewModel;
+    public MainPage(
+            HomepageController homepageController,
+            HomepageViewModel homepageViewModel,
+            UserDataController userDataController,
+            UserDataViewModel userDataViewModel,
+            LogoutController logoutController,
+            ViewManagerModel viewManagerModel) {
+        this.homepageController = homepageController;
+        this.homepageViewModel = homepageViewModel;
+        this.userDataController = userDataController;
+        this.userDataViewModel = userDataViewModel;
         this.logoutController = logoutController;
+        this.viewManagerModel = viewManagerModel;
 
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Suggested Matches", createMatchList(suggestedMatches));
-        tabs.addTab("Current Matches", createMatchList(currentMatches));
-        tabs.addTab("Your Profile", ownProfileDisplay.panel);
-        tabs.addChangeListener(event -> {
-            if (tabs.getSelectedIndex() == 2) {
-                loadOwnProfile();
-            }
-        });
-
-        pages.add(tabs, TABS_PAGE);
-        pages.add(createSelectedUserPage(), USER_PAGE);
+        pages.add(homePage, HOME_PAGE);
+        pages.add(createUserDataPage(), USER_DATA_PAGE);
         setLayout(new BorderLayout());
-        add(createHeader(), BorderLayout.NORTH);
         add(pages, BorderLayout.CENTER);
 
-        if (profileViewModel != null) {
-            profileViewModel.addListener(() ->
-                    SwingUtilities.invokeLater(this::refreshProfileDisplays));
-            refreshProfileDisplays();
-        }
-        loadOwnProfile();
+        homepageViewModel.addListener(this);
+        userDataViewModel.addListener(this);
+        viewManagerModel.addListener(this);
+        refreshHomepage();
+        refreshUserData();
     }
 
-    private JPanel createMatchList(List<UserCardData> users) {
+    @Override
+    public void stateChanged() {
+        SwingUtilities.invokeLater(() -> {
+            refreshHomepage();
+            refreshUserData();
+        });
+    }
+
+    @Override
+    public void viewChanged() {
+        SwingUtilities.invokeLater(() -> {
+            String viewName = viewManagerModel.getCurrentViewName();
+            if (HomepageViewModel.VIEW_NAME.equals(viewName)) {
+                pageLayout.show(pages, HOME_PAGE);
+                homepageController.execute();
+            } else if (UserDataViewModel.VIEW_NAME.equals(viewName)) {
+                pageLayout.show(pages, USER_DATA_PAGE);
+            }
+        });
+    }
+
+    private void refreshHomepage() {
+        HomepageState state = homepageViewModel.getState();
+        homePage.removeAll();
+        homePage.add(createHeader(state), BorderLayout.NORTH);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Suggested Matches", createMatchList(state.getSuggestedMatches(), true));
+        tabs.addTab("Matches", createMatchList(state.getMatches(), false));
+        homePage.add(tabs, BorderLayout.CENTER);
+        homePage.revalidate();
+        homePage.repaint();
+    }
+
+    private JPanel createHeader(HomepageState state) {
+        JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
+        JButton profilePicture = createAvatarButton(
+                state.getProfilePictureUrl(),
+                state.getUsername(),
+                56,
+                () -> homepageController.viewUserData(state.getUsername()));
+        profilePicture.setToolTipText("View your profile");
+        header.add(profilePicture);
+
+        JButton username = new JButton(state.getUsername());
+        username.setBorderPainted(false);
+        username.setContentAreaFilled(false);
+        username.setFont(username.getFont().deriveFont(Font.BOLD, 16f));
+        username.addActionListener(event -> homepageController.viewUserData(state.getUsername()));
+        header.add(username);
+
+        JButton logout = new JButton("Log Out");
+        logout.addActionListener(event -> logoutController.execute());
+        header.add(logout);
+        return header;
+    }
+
+    private JScrollPane createMatchList(Set<HomepageState.MatchCard> users, boolean suggested) {
         JPanel cards = new JPanel();
         cards.setLayout(new BoxLayout(cards, BoxLayout.Y_AXIS));
-
-        if (users == null || users.isEmpty()) {
-            cards.add(new JLabel("No matches to display."));
+        if (users.isEmpty()) {
+            cards.add(new JLabel(suggested ? "No suggested matches yet." : "No matches yet."));
         } else {
-            for (UserCardData user : users) {
-                JButton card = new JButton(user.getDisplayName() + " — View profile");
-                card.setAlignmentX(Component.LEFT_ALIGNMENT);
-                card.addActionListener(event -> openUserProfile(user.getUsername()));
-                cards.add(card);
+            List<HomepageState.MatchCard> orderedUsers = new ArrayList<>(users);
+            orderedUsers.sort(Comparator.comparing(HomepageState.MatchCard::getUsername));
+            for (HomepageState.MatchCard user : orderedUsers) {
+                cards.add(createUserCard(user, suggested));
                 cards.add(Box.createVerticalStrut(8));
             }
         }
 
-        JScrollPane scrollPane = new JScrollPane(cards);
-        scrollPane.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        return cards;
+        cards.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        return new JScrollPane(cards);
     }
 
-    private JPanel createHeader() {
-        JPanel header = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton logoutButton = new JButton("Log Out");
-        logoutButton.setEnabled(logoutController != null);
-        logoutButton.addActionListener(event -> logoutController.execute());
-        header.add(logoutButton);
-        return header;
+    private JPanel createUserCard(HomepageState.MatchCard user, boolean suggested) {
+        JPanel card = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        card.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                homepageController.viewUserData(user.getUsername());
+            }
+        });
+
+        JButton avatar = createAvatarButton(
+                user.getProfilePictureUrl(),
+                user.getUsername(),
+                52,
+                () -> homepageController.viewUserData(user.getUsername()));
+        card.add(avatar);
+
+        JButton username = new JButton(user.getUsername());
+        username.setBorderPainted(false);
+        username.setContentAreaFilled(false);
+        username.addActionListener(event -> homepageController.viewUserData(user.getUsername()));
+        card.add(username);
+
+        if (suggested) {
+            JButton yes = new JButton("Yes");
+            yes.addActionListener(event -> homepageController.yes(user.getUsername()));
+            JButton no = new JButton("No");
+            no.addActionListener(event -> homepageController.no(user.getUsername()));
+            card.add(yes);
+            card.add(no);
+        }
+        return card;
     }
 
-    private JPanel createSelectedUserPage() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
-        JButton backButton = new JButton("Back to matches");
-        backButton.addActionListener(event -> pageLayout.show(pages, TABS_PAGE));
-
-        JPanel content = new JPanel(new BorderLayout());
-        content.add(selectedUserDisplay.panel, BorderLayout.CENTER);
-        content.add(selectedUserError, BorderLayout.SOUTH);
-
-        panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        panel.add(backButton, BorderLayout.NORTH);
-        panel.add(content, BorderLayout.CENTER);
-        return panel;
+    private JButton createAvatarButton(String imageLocation, String label, int size, Runnable onClick) {
+        ImageIcon icon = loadAvatar(imageLocation, size);
+        JButton button = icon == null
+                ? new JButton(label == null || label.isEmpty() ? "Profile" : label.substring(0, 1).toUpperCase())
+                : new JButton(icon);
+        button.setPreferredSize(new Dimension(size, size));
+        button.setToolTipText(label);
+        button.addActionListener(event -> onClick.run());
+        return button;
     }
 
-    private void openUserProfile(String username) {
-        if (viewUserDataController == null) {
-            showError("User profile viewing is not configured.");
+    private ImageIcon loadAvatar(String imageLocation, int size) {
+        if (imageLocation == null || imageLocation.trim().isEmpty()) {
+            return null;
+        }
+
+        ImageIcon icon;
+        try {
+            icon = new ImageIcon(new URL(imageLocation));
+        } catch (MalformedURLException exception) {
+            icon = new ImageIcon(imageLocation);
+        }
+        if (icon.getIconWidth() <= 0 || icon.getIconHeight() <= 0) {
+            return null;
+        }
+        Image scaledImage = icon.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH);
+        return new ImageIcon(scaledImage);
+    }
+
+    private JPanel createUserDataPage() {
+        JPanel page = new JPanel(new BorderLayout(8, 8));
+        JButton back = new JButton("Back to homepage");
+        back.addActionListener(event -> {
+            viewManagerModel.setState(HomepageViewModel.VIEW_NAME);
+            viewManagerModel.notifyViewChanged();
+        });
+        page.add(back, BorderLayout.NORTH);
+        userDataContent.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        page.add(new JScrollPane(userDataContent), BorderLayout.CENTER);
+        return page;
+    }
+
+    private void refreshUserData() {
+        UserDataState state = userDataViewModel.getState();
+        userDataContent.removeAll();
+        int row = 0;
+
+        if (state.getProfilePictureUrl() != null) {
+            addFullRow(new JLabel(loadAvatar(state.getProfilePictureUrl(), 96)), row++);
+        }
+        if (state.getErrorMessage() != null) {
+            JLabel error = new JLabel(state.getErrorMessage());
+            error.setForeground(Color.RED);
+            addFullRow(error, row++);
+        } else if (state.isSaveSuccessful()) {
+            addFullRow(new JLabel("Profile saved."), row++);
+        }
+
+        JTextField firstName = addProfileField("First name", state.getFirstName(), state.isEditable(), row++);
+        JTextField lastName = addProfileField("Last name", state.getLastName(), state.isEditable(), row++);
+        JTextField age = addProfileField(
+                "Age",
+                state.getAge() == null ? "" : state.getAge().toString(),
+                state.isEditable(),
+                row++);
+        JTextField gender = addProfileField("Gender", state.getGender(), state.isEditable(), row++);
+        JTextField occupation = addProfileField("Occupation", state.getOccupation(), state.isEditable(), row++);
+        JTextField biography = addProfileField("Biography", state.getBiography(), state.isEditable(), row++);
+        JTextField contact = addProfileField("Contact", state.getContactUrl(), state.isEditable(), row++);
+        JTextField profilePictureUrl = addProfileField(
+                "Profile picture URL", state.getProfilePictureUrl(), state.isEditable(), row++);
+        addDisplayField("Organization", state.getOrganizationName(), row++);
+        addDisplayField("Departments", String.join(", ", state.getDepartmentNames()), row++);
+        addDisplayField("Work habits", state.getWorkHabit(), row++);
+        addDisplayField("Favourite beverage", state.getFavDrink(), row++);
+        addDisplayField("Evening habits", state.getEveningHabit(), row++);
+        addDisplayField("Conversation topic", state.getFavConvo(), row++);
+        addDisplayField("Travel destination", state.getFavDestination(), row++);
+        addDisplayField("Sleep habits", state.getSleepHabit(), row++);
+        addDisplayField("Milk or cereal first", state.getMilkCereal(), row++);
+
+        if (state.isEditable()) {
+            JButton save = new JButton("Save");
+            save.addActionListener(event -> saveProfile(
+                    firstName, lastName, age, gender, occupation, biography, contact, profilePictureUrl));
+            addFullRow(save, row);
+        }
+
+        userDataContent.revalidate();
+        userDataContent.repaint();
+    }
+
+    private JTextField addProfileField(String label, String value, boolean editable, int row) {
+        GridBagConstraints constraints = createFieldConstraints(0, row);
+        userDataContent.add(new JLabel(label + ":"), constraints);
+        constraints = createFieldConstraints(1, row);
+        if (editable) {
+            JTextField field = new JTextField(displayValue(value), 24);
+            userDataContent.add(field, constraints);
+            return field;
+        }
+        userDataContent.add(new JLabel(displayValue(value)), constraints);
+        return null;
+    }
+
+    private void addDisplayField(String label, Object value, int row) {
+        userDataContent.add(new JLabel(label + ":"), createFieldConstraints(0, row));
+        userDataContent.add(new JLabel(displayValue(value)), createFieldConstraints(1, row));
+    }
+
+    private void addFullRow(Component component, int row) {
+        GridBagConstraints constraints = createFieldConstraints(0, row);
+        constraints.gridwidth = 2;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        userDataContent.add(component, constraints);
+    }
+
+    private GridBagConstraints createFieldConstraints(int column, int row) {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = column;
+        constraints.gridy = row;
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.insets = new Insets(4, 4, 4, 8);
+        if (column == 1) {
+            constraints.weightx = 1;
+            constraints.fill = GridBagConstraints.HORIZONTAL;
+        }
+        return constraints;
+    }
+
+    private void saveProfile(
+            JTextField firstName,
+            JTextField lastName,
+            JTextField age,
+            JTextField gender,
+            JTextField occupation,
+            JTextField biography,
+            JTextField contact,
+            JTextField profilePictureUrl) {
+        Integer parsedAge;
+        try {
+            parsedAge = age.getText().trim().isEmpty() ? null : Integer.valueOf(age.getText().trim());
+        } catch (NumberFormatException exception) {
+            JOptionPane.showMessageDialog(this, "Enter a valid age.", "Invalid age", JOptionPane.ERROR_MESSAGE);
             return;
         }
-
-        pageLayout.show(pages, USER_PAGE);
-        selectedUserError.setText("");
-        viewUserDataController.execute(username);
+        userDataController.saveProfile(
+                firstName.getText(),
+                lastName.getText(),
+                parsedAge,
+                gender.getText(),
+                occupation.getText(),
+                biography.getText(),
+                contact.getText(),
+                profilePictureUrl.getText());
     }
 
-    private void loadOwnProfile() {
-        if (currentUsername != null && viewUserDataController != null) {
-            viewUserDataController.execute(currentUsername);
-        }
-    }
-
-    private void refreshProfileDisplays() {
-        EditUserProfileState state = profileViewModel.getState();
-        ownProfileDisplay.show(state);
-        selectedUserDisplay.show(state);
-        selectedUserError.setText(state.getErrorMessage() == null ? "" : state.getErrorMessage());
-    }
-
-    private void showError(String message) {
-        selectedUserError.setText(message);
-        pageLayout.show(pages, USER_PAGE);
-    }
-
-    private static class ProfileDisplay {
-        private final JPanel panel = new JPanel(new GridLayout(0, 2, 8, 8));
-        private final JLabel name = new JLabel();
-        private final JLabel age = new JLabel();
-        private final JLabel gender = new JLabel();
-        private final JLabel occupation = new JLabel();
-        private final JLabel biography = new JLabel();
-        private final JLabel contact = new JLabel();
-
-        private ProfileDisplay() {
-            panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-            addRow("Name:", name);
-            addRow("Age:", age);
-            addRow("Gender:", gender);
-            addRow("Occupation:", occupation);
-            addRow("Biography:", biography);
-            addRow("Contact:", contact);
-        }
-
-        private void addRow(String label, JLabel value) {
-            panel.add(new JLabel(label));
-            panel.add(value);
-        }
-
-        private void show(EditUserProfileState state) {
-            name.setText(displayValue(state.getFirstName()) + " " + displayValue(state.getLastName()));
-            age.setText(state.getAge() == null ? "" : state.getAge().toString());
-            gender.setText(displayValue(state.getGender()));
-            occupation.setText(displayValue(state.getOccupation()));
-            biography.setText(displayValue(state.getBiography()));
-            contact.setText(displayValue(state.getContactUrl()));
-        }
-
-        private static String displayValue(String value) {
-            return value == null ? "" : value;
-        }
+    private static String displayValue(Object value) {
+        return value == null ? "" : value.toString();
     }
 }

@@ -3,6 +3,7 @@ package UseCases.UpdateMatchData;
 import DataAccess.UserMatchingDataAccessInterface;
 import Entities.User;
 import UseCases.Core.UseCaseManager;
+import UseCases.Core.MatchingManager;
 import UseCases.Core.UserContainer;
 import UseCases.Core.UserMatchingData;
 
@@ -23,7 +24,7 @@ public class MatchDataInteractor implements MatchDataInputBoundary {
         final UserContainer userContainer = useCaseManager.getUserContainer();
         final UserMatchingData userMatchData = userContainer.getUserMatchingData();
 
-        userMatchData.addSeenOthers(matchCandidateUsername);
+        MatchingManager.getInstance().markCandidateSeen(matchCandidateUsername);
         if (!inputData.getSwipe()) {
             save(userMatchData);
             return;

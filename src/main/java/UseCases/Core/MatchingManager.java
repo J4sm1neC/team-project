@@ -36,8 +36,8 @@ public class MatchingManager {
     }
 
     private void ensureCandidates() {
-        if (candidates.isEmpty() && !refillCandidates()) {
-            resetSeen(true);
+        if (candidates.isEmpty()) {
+            refillCandidates();
         }
     }
 
@@ -60,6 +60,12 @@ public class MatchingManager {
         String seenUsername = seen.getCandidate().getUsername();
         UseCaseManager.getInstance().getUserContainer()
                 .getUserMatchingData().addSeenOthers(seenUsername);
+    }
+
+    public void markCandidateSeen(String username) {
+        UseCaseManager.getInstance().getUserContainer()
+                .getUserMatchingData().addSeenOthers(username);
+        candidates.removeIf(candidate -> username.equals(candidate.getCandidate().getUsername()));
     }
 
     public void resetSeen(boolean refill) {

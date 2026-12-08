@@ -2,29 +2,35 @@ package InterfaceAdapter.Login;
 
 import InterfaceAdapter.LoggedIn.LoggedInState;
 import InterfaceAdapter.LoggedIn.LoggedInViewModel;
+import InterfaceAdapter.Homepage.HomepageViewModel;
+import InterfaceAdapter.ViewManagerModel;
 import UseCases.Login.LoginOutputBoundary;
 
 public class LoginPresenter implements LoginOutputBoundary {
     private final LoginViewModel loginViewModel;
     private final LoggedInViewModel loggedInViewModel;
+    private final ViewManagerModel viewManagerModel;
 
     public LoginPresenter(
             LoginViewModel loginViewModel,
-            LoggedInViewModel loggedInViewModel) {
+            LoggedInViewModel loggedInViewModel,
+            ViewManagerModel viewManagerModel) {
         this.loginViewModel = loginViewModel;
         this.loggedInViewModel = loggedInViewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
     @Override
-    public void prepareSuccessView() { // TODO: Send directly to Home Page view
-        // TODO: fetch data for Domain as well
+    public void prepareSuccessView() {
         LoggedInState loggedInState = new LoggedInState();
-        // loggedInState.setUsername(outputData.getUsername());
+        loggedInState.setUsername(loginViewModel.getState().getUsername());
         loggedInViewModel.setState(loggedInState);
         loggedInViewModel.notifyStateChanged();
 
         loginViewModel.setState(new LoginState());
         loginViewModel.notifyStateChanged();
+        viewManagerModel.setState(HomepageViewModel.VIEW_NAME);
+        viewManagerModel.notifyViewChanged();
     }
 
     @Override

@@ -18,6 +18,8 @@ public class JoinOrganizationPresenter implements JoinOrganizationOutputBoundary
 
     @Override
     public void prepareSuccessView() {
+        ((JoinOrganizationState) joinOrganizationViewModel.getState()).setJoinOrganizationError(null);
+        joinOrganizationViewModel.notifyStateChanged();
         fillQuestionnaireViewModel.notifyStateChanged(); 
 
         viewManagerModel.setState(FillQuestionnaireViewModel.VIEW_NAME); 

@@ -38,5 +38,6 @@ public class HomepageController {
 
     private void updateMatchData(String matchCandidateUsername, boolean swipe) {
         matchDataInteractor.execute(new MatchDataInputData(matchCandidateUsername, swipe));
+        viewHomepageInteractor.execute();
     }
 }

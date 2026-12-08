@@ -72,7 +72,7 @@ public class FillQuestionnaireState implements State{
         return fillQuestionnaireError;
     }
 
-    public void setJoinOrganizationError(String fillQuestionnaireError) {
+    public void setFillQuestionnaireError(String fillQuestionnaireError) {
         this.fillQuestionnaireError = fillQuestionnaireError;
     }
 }

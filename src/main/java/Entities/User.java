@@ -1,7 +1,5 @@
 package Entities;
 
-import UseCases.Core.MusicProfile;
-
 import java.util.HashMap;
 
 public class User {
@@ -26,6 +24,13 @@ public class User {
 
     public UserProfile getUserProfile() {
         return profile;
+    }
+
+    public void setUserProfile(UserProfile profile) {
+        if (profile != null && !username.equals(profile.getUsername())) {
+            throw new IllegalArgumentException("Profile username must match the user.");
+        }
+        this.profile = profile;
     }
 
     public Organization getOrganization() {

@@ -6,6 +6,7 @@ import Entities.Department;
 import Entities.Organization;
 import Entities.User;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 import UseCases.Core.UseCaseManager;
 
@@ -28,49 +29,69 @@ public class JoinOrganizationInteractor implements JoinOrganizationInputBoundary
 
     @Override
     public void execute(JoinOrganizationInputData inputData) {
+        String failure = null;
         if (inputData == null
                 || inputData.getOrganizationName() == null
                 || inputData.getOrganizationName().isEmpty()
                 || inputData.getDepartmentName() == null
                 || inputData.getDepartmentName().isEmpty()) {
-            presenter.prepareFailView("Organization and department are required.");
-            return;
+            failure = "Organization and department are required.";
+        } else {
+            try {
+                User user = UseCaseManager.getInstance().getCurrentUser();
+                if (user == null) {
+                    failure = "A user must be signed up before joining an organization.";
+                } else {
+                    Optional<Organization> foundOrganization =
+                            organizationDataAccess.findByName(inputData.getOrganizationName());
+                    if (foundOrganization.isEmpty()) {
+                        failure = "Organization does not exist.";
+                    } else {
+                        Organization organization = foundOrganization.get();
+                        if (user.getOrganization() != null
+                                && !user.getOrganization().getName().equals(organization.getName())) {
+                            failure = "User already belongs to another organization.";
+                        } else {
+                            List<Department> departments =
+                                    departmentDataAccess.findByOrganization(organization);
+                            for (Department department : departments) {
+                                organization.addDepartment(department);
+                            }
+                            Optional<Department> foundDepartment =
+                                    departments.stream()
+                                            .filter(department ->
+                                                    department.getName().equals(inputData.getDepartmentName()))
+                                            .findFirst();
+                            if (foundDepartment.isEmpty()) {
+                                failure = "Department does not belong to the selected organization.";
+                            } else {
+                                boolean joiningOrganization = user.getOrganization() == null;
+                                user.setOrganization(organization);
+                                if (!organization.getMembers().containsKey(user.getUsername())) {
+                                    organization.addMember(user);
+                                }
+                                if (joiningOrganization) {
+                                    userDataAccess.update(user.getUsername(), user);
+                                }
+
+                                Department department = foundDepartment.get();
+                                if (!departmentDataAccess.assignToUser(user.getUsername(), department)) {
+                                    failure = "Could not assign the user to the selected department.";
+                                } else {
+                                    user.addDepartment(department);
+                                    UseCaseManager.getInstance().setCurrentOrg(organization);
+                                    presenter.prepareSuccessView();
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (SQLException e) {
+                throw new RuntimeException("Could not join the organization and department.", e);
+            }
         }
-
-        try {
-            User user = UseCaseManager.getInstance().getCurrentUser();
-            
-            Optional<Organization> foundOrganization =
-                    organizationDataAccess.findByName(inputData.getOrganizationName());
-            if (foundOrganization.isEmpty()) {
-                presenter.prepareFailView("Organization does not exist.");
-                return;
-            }
-            Organization organization = foundOrganization.get();
-            if (user.getOrganization() != null
-                    && !user.getOrganization().getName().equals(organization.getName())) {
-                presenter.prepareFailView("User already belongs to another organization.");
-                return;
-            }
-
-            Optional<Department> foundDepartment = departmentDataAccess.findByOrganization(organization).stream()
-                    .filter(department -> department.getName().equals(inputData.getDepartmentName()))
-                    .findFirst();
-            if (foundDepartment.isEmpty()) {
-                presenter.prepareFailView("Department does not belong to the selected organization.");
-                return;
-            }
-
-            if (user.getOrganization() == null) {
-                user.setOrganization(organization);
-                userDataAccess.update(user.getUsername(), user);
-            }
-            if (!departmentDataAccess.assignToUser(user.getUsername(), foundDepartment.get())) {
-                presenter.prepareFailView("Could not assign the user to the selected department.");
-                return;
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Could not join the organization and department.", e);
+        if (failure != null) {
+            presenter.prepareFailView(failure);
         }
     }
 }

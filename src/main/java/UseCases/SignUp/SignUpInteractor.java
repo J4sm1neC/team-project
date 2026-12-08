@@ -4,9 +4,12 @@ import Entities.User;
 import Entities.UserProfile;
 import DataAccess.UserDataAccessInterface;
 import DataAccess.UserProfileDataAccessInterface;
+import UseCases.Core.MatchingManager;
+import UseCases.Core.UseCaseManager;
 
 import java.util.Optional;
 import java.sql.SQLException;
+import java.util.HashMap;
 
 public class SignUpInteractor implements SignUpInputBoundary {
     private final UserDataAccessInterface userDataAccessObject;
@@ -24,83 +27,81 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
     @Override
     public void execute(SignUpInputData signUpInputData) {
-        Optional<User> optUser;
-
-        try {
-        optUser = userDataAccessObject.findByUsername(signUpInputData.getUsername());
-        } catch (SQLException e) {
-           optUser = Optional.empty();
+        String validationError = getValidationError(signUpInputData);
+        Optional<User> optUser = Optional.empty();
+        if (validationError == null) {
+            try {
+                optUser = userDataAccessObject.findByUsername(signUpInputData.getUsername());
+            } catch (SQLException e) {
+                throw new RuntimeException("Could not check whether the username is available.", e);
+            }
+            if (optUser.isPresent()) {
+                validationError = "Username already exists.";
+            }
         }
 
-        if (!optUser.isEmpty()) {
-            userPresenter.prepareFailView("Username already exists.");
-        }
+        if (validationError != null) {
+            userPresenter.prepareFailView(validationError);
+        } else {
+            final UserProfile profile = UserProfile.UserProfileFactory(
+                    signUpInputData.getUsername(),
+                    signUpInputData.getFirstName(),
+                    signUpInputData.getLastName(),
+                    signUpInputData.getAge(),
+                    signUpInputData.getGender(),
+                    signUpInputData.getOccupation(),
+                    signUpInputData.getBiography(),
+                    signUpInputData.getContactUrl(),
+                    signUpInputData.getProfilePictureUrl(),
+                    null);
+            final User user = User.UserFactory(
+                    signUpInputData.getUsername(), signUpInputData.getPassword(), profile);
+            try {
+                userDataAccessObject.create(user);
+                userProfileDataAccessObject.create(user.getUsername(), profile);
+            } catch (SQLException e) {
+                throw new RuntimeException("Could not save user signup data.", e);
+            }
 
-        if ("".equals(signUpInputData.getUsername())) {
-            userPresenter.prepareFailView("Username is required");
-            return;
-        }
+            UseCaseManager manager = UseCaseManager.getInstance();
+            manager.setCurrentUser(user);
+            manager.setCurrentOrg(null);
+            manager.setUserContainers(new HashMap<>());
+            MatchingManager.getInstance().clearCandidates();
 
-        if (!signUpInputData.getPassword().equals(signUpInputData.getPasswordConfirm())) {
-            userPresenter.prepareFailView("Passwords don't match.");
-            return;
+            final SignUpOutputData signUpOutputData = new SignUpOutputData(user.getUsername());
+            userPresenter.prepareSuccessView(signUpOutputData);
+            switchToJoinOrganizationView(user.getUsername());
         }
+    }
 
-        if ("".equals(signUpInputData.getPassword())) {
-            userPresenter.prepareFailView("Password is required.");
-            return;
+    private String getValidationError(SignUpInputData inputData) {
+        if (inputData.getUsername() == null || inputData.getUsername().trim().isEmpty()) {
+            return "Username is required.";
         }
-        if ("".equals(signUpInputData.getFirstName())) {
-            userPresenter.prepareFailView("First name is required.");
-            return;
+        if (inputData.getPassword() == null
+                || !inputData.getPassword().equals(inputData.getPasswordConfirm())) {
+            return "Passwords don't match.";
         }
-        if ("".equals(signUpInputData.getLastName())) {
-            userPresenter.prepareFailView("Last name is required.");
-            return;
+        if (inputData.getPassword().isEmpty()) {
+            return "Password is required.";
         }
-
-        if (signUpInputData.getAge() == null) {
-            userPresenter.prepareFailView("Age is required.");
-            return;
+        if (inputData.getFirstName() == null || inputData.getFirstName().trim().isEmpty()) {
+            return "First name is required.";
         }
-        else if (!(signUpInputData.getAge() instanceof Integer) || signUpInputData.getAge() < 0) {
-            userPresenter.prepareFailView("Enter a valid age.");
-            return;
+        if (inputData.getLastName() == null || inputData.getLastName().trim().isEmpty()) {
+            return "Last name is required.";
         }
-
-        if ("".equals(signUpInputData.getOccupation())) {
-            userPresenter.prepareFailView("Occupation is required.");
-            return;
+        if (inputData.getAge() == null) {
+            return "Age is required.";
         }
-
-        final UserProfile profile = UserProfile.UserProfileFactory(
-                signUpInputData.getUsername(),
-                signUpInputData.getFirstName(),
-                signUpInputData.getLastName(),
-                signUpInputData.getAge(),
-                signUpInputData.getGender(),
-                signUpInputData.getOccupation(),
-                signUpInputData.getBiography(),
-                signUpInputData.getContactUrl(),
-                signUpInputData.getProfilePictureUrl(),
-                null);
-        
-        final User user = User.UserFactory(signUpInputData.getUsername(), signUpInputData.getPassword(), profile);
-        try {
-            userDataAccessObject.create(user);
-        } catch (SQLException e) {
-            throw new RuntimeException("Could not save user signup data.", e);
+        if (inputData.getAge() < 0) {
+            return "Enter a valid age.";
         }
-
-        try {
-            userProfileDataAccessObject.create(user.getUsername(), profile);
-        } catch (SQLException e) {
-            throw new RuntimeException("Could not save user profile signup data.", e);
+        if (inputData.getOccupation() == null || inputData.getOccupation().trim().isEmpty()) {
+            return "Occupation is required.";
         }
-
-        final SignUpOutputData signUpOutputData = new SignUpOutputData(user.getUsername());
-        userPresenter.prepareSuccessView(signUpOutputData);
-        switchToJoinOrganizationView(user.getUsername());
+        return null;
     }
 
     @Override

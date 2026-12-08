@@ -1,6 +1,10 @@
 package UseCases.Logout;
 
 import UseCases.Core.UseCaseManager;
+import UseCases.Core.MatchingManager;
+import Entities.User;
+
+import java.util.HashMap;
 
 public class LogoutInteractor implements LogoutInputBoundary {
     private LogoutUserDataAccessInterface userDataAccessObject;
@@ -14,10 +18,18 @@ public class LogoutInteractor implements LogoutInputBoundary {
 
     @Override
     public void execute() {
-        final String username = userDataAccessObject.getCurrentUsername();
+        final User currentUser = UseCaseManager.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            throw new IllegalStateException("There is no signed-in user to log out.");
+        }
+        final String username = currentUser.getUsername();
 
         userDataAccessObject.setCurrentUsername(null);
-        UseCaseManager.getInstance().setCurrentUser(null);
+        UseCaseManager useCaseManager = UseCaseManager.getInstance();
+        useCaseManager.setCurrentUser(null);
+        useCaseManager.setCurrentOrg(null);
+        useCaseManager.setUserContainers(new HashMap<>());
+        MatchingManager.getInstance().clearCandidates();
 
         final LogoutOutputData logoutOutputData = new LogoutOutputData(username);
         logoutPresenter.prepareSuccessView(logoutOutputData);

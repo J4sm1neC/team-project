@@ -15,8 +15,10 @@ import java.util.PriorityQueue;
 public class BasicMatching implements MatchingSystemInterface {
     @Override
     public MatchedCandidate[] suggest(UserContainer source, MatchingSystemConfig config) {
+        if (source.getUser().getOrganization() == null) {
+            return new MatchedCandidate[0];
+        }
         HashSet<String> seen = source.getUserMatchingData().getSeenOthers();
-        UserContainer[] result = new UserContainer[0];
         PriorityQueue<MatchedCandidate> winners = new PriorityQueue<>(
                 Comparator.comparingInt(MatchedCandidate::getScore)
         );

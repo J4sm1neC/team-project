@@ -1,8 +1,12 @@
 package UseCases;
 
 import DataAccess.UserProfileDataAccessInterface;
+import DataAccess.UserInfoDataAccessInterface;
+import DataAccess.UserMatchingDataAccessInterface;
 import Entities.User;
 import Entities.UserProfile;
+import UseCases.Core.UserMatchingData;
+import UseCases.Core.UserQuestionnaireData;
 import UseCases.Core.UseCaseManager;
 import UseCases.Login.LoginInputData;
 import UseCases.Login.LoginInteractor;
@@ -34,6 +38,7 @@ public class AuthenticationUseCasesIntegrationTest {
     @Before
     public void resetCurrentUser() {
         UseCaseManager.getInstance().setCurrentUser(null);
+        UseCaseManager.getInstance().setUserContainers(new HashMap<>());
     }
 
     @Test
@@ -62,8 +67,26 @@ public class AuthenticationUseCasesIntegrationTest {
         assertEquals("alex", signUpOutput.joinOrganizationUsername);
         assertEquals("Alex", profileDataAccess.profiles.get("alex").getFirstName());
 
+        InMemoryUserInfoDataAccess userInfoDataAccess = new InMemoryUserInfoDataAccess();
+        userInfoDataAccess.create(new UserQuestionnaireData.UserQuestionnaireDataBuilder("alex")
+                .setWorkHabit("Balanced")
+                .setFavDrink("Coffee")
+                .setEveningHabit("Stay in")
+                .setFavConvo("Travel")
+                .setFavDestination("Beach")
+                .setSleepHabit("Early bird")
+                .setMilkCereal("Cereal")
+                .build());
+        InMemoryUserMatchingDataAccess userMatchingDataAccess = new InMemoryUserMatchingDataAccess();
+        userMatchingDataAccess.create(new UserMatchingData("alex"));
+
         LoginOutputSpy loginOutput = new LoginOutputSpy();
-        LoginInteractor loginInteractor = new LoginInteractor(userDataAccess, loginOutput);
+        LoginInteractor loginInteractor = new LoginInteractor(
+                userDataAccess,
+                profileDataAccess,
+                userInfoDataAccess,
+                userMatchingDataAccess,
+                loginOutput);
         loginInteractor.execute(new LoginInputData("alex", "secret"));
 
         assertEquals(1, loginOutput.successCount);
@@ -84,7 +107,12 @@ public class AuthenticationUseCasesIntegrationTest {
         InMemoryUserDataAccess userDataAccess = new InMemoryUserDataAccess();
         userDataAccess.create(User.UserFactory("alex", "secret", null));
         LoginOutputSpy loginOutput = new LoginOutputSpy();
-        LoginInteractor loginInteractor = new LoginInteractor(userDataAccess, loginOutput);
+        LoginInteractor loginInteractor = new LoginInteractor(
+                userDataAccess,
+                new InMemoryUserProfileDataAccess(),
+                new InMemoryUserInfoDataAccess(),
+                new InMemoryUserMatchingDataAccess(),
+                loginOutput);
 
         loginInteractor.execute(new LoginInputData("alex", "wrong"));
 
@@ -151,6 +179,49 @@ public class AuthenticationUseCasesIntegrationTest {
         @Override
         public boolean deleteByUsername(String username) {
             return profiles.remove(username) != null;
+        }
+    }
+
+    private static final class InMemoryUserInfoDataAccess implements UserInfoDataAccessInterface {
+        private final Map<String, UserQuestionnaireData> data = new HashMap<>();
+
+        @Override
+        public void create(UserQuestionnaireData questionnaireData) {
+            data.put(questionnaireData.getUsername(), questionnaireData);
+        }
+
+        @Override
+        public void update(UserQuestionnaireData questionnaireData) {
+            data.put(questionnaireData.getUsername(), questionnaireData);
+        }
+
+        @Override
+        public Optional<UserQuestionnaireData> findByUsername(String username) {
+            return Optional.ofNullable(data.get(username));
+        }
+    }
+
+    private static final class InMemoryUserMatchingDataAccess implements UserMatchingDataAccessInterface {
+        private final Map<String, UserMatchingData> data = new HashMap<>();
+
+        @Override
+        public void create(UserMatchingData matchingData) {
+            data.put(matchingData.getUsername(), matchingData);
+        }
+
+        @Override
+        public void update(UserMatchingData matchingData) {
+            data.put(matchingData.getUsername(), matchingData);
+        }
+
+        @Override
+        public void updatePreferences(UserMatchingData matchingData) {
+            data.put(matchingData.getUsername(), matchingData);
+        }
+
+        @Override
+        public Optional<UserMatchingData> findByUsername(String username) {
+            return Optional.ofNullable(data.get(username));
         }
     }
 

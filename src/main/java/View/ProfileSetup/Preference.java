@@ -1,9 +1,6 @@
 package View.ProfileSetup;
 
-import View.MainPage.MainPage;
-
 import javax.swing.*;
-import java.awt.*;
 
 public class Preference {
     public Preference() {
@@ -43,10 +40,7 @@ public class Preference {
         JButton next = new JButton("Next");
         button.add(next);
         general.add(button);
-        next.addActionListener(e ->{
-            MainPage mainPage = new MainPage();;
-            frame.dispose();
-        });
+        next.addActionListener(e -> frame.dispose());
         frame.add(general);
         frame.setVisible(true);
     }

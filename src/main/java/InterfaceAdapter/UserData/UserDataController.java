@@ -8,15 +8,12 @@ import UseCases.ViewUserData.ViewUserDataInputData;
 public class UserDataController {
     private final ViewUserDataInputBoundary viewUserDataInteractor;
     private final EditUserProfileInputBoundary editUserProfileInteractor;
-    private final UserDataViewModel userDataViewModel;
 
     public UserDataController(
             ViewUserDataInputBoundary viewUserDataInteractor,
-            EditUserProfileInputBoundary editUserProfileInteractor,
-            UserDataViewModel userDataViewModel) {
+            EditUserProfileInputBoundary editUserProfileInteractor) {
         this.viewUserDataInteractor = viewUserDataInteractor;
         this.editUserProfileInteractor = editUserProfileInteractor;
-        this.userDataViewModel = userDataViewModel;
     }
 
     public void execute(String username) {
@@ -32,9 +29,6 @@ public class UserDataController {
             String biography,
             String contactUrl,
             String profilePictureUrl) {
-        if (!userDataViewModel.getState().isEditable()) {
-            throw new IllegalStateException("Only the current user's profile can be edited.");
-        }
 
         editUserProfileInteractor.execute(new EditUserProfileInputData(
                 firstName,
