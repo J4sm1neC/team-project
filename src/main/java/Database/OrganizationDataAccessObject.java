@@ -6,6 +6,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class OrganizationDataAccessObject implements OrganizationDataAccessInterface {
@@ -55,6 +57,22 @@ public class OrganizationDataAccessObject implements OrganizationDataAccessInter
                         results.getString("organization_name"),
                         results.getString("logo_url")));
             }
+        }
+    }
+
+    @Override
+    public List<Organization> findAll() throws SQLException {
+        String sql = "SELECT organization_name, logo_url FROM public.organization ORDER BY organization_name";
+        try (Connection connection = UserDataAccessObject.openConnection();
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet results = statement.executeQuery()) {
+            List<Organization> organizations = new ArrayList<>();
+            while (results.next()) {
+                organizations.add(Organization.OrganizationFactory(
+                        results.getString("organization_name"),
+                        results.getString("logo_url")));
+            }
+            return organizations;
         }
     }
 
