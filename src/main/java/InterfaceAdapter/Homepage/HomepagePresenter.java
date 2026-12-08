@@ -19,17 +19,27 @@ public class HomepagePresenter implements ViewHomepageOutputBoundary {
         HomepageState state = homepageViewModel.getState();
         state.setUsername(outputData.getUsername());
         state.setProfilePictureUrl(outputData.getProfilePictureUrl());
-        state.setMatches(toCards(outputData.getMatches(), outputData.getMatchProfilePictureUrls()));
+        state.setMatches(toCards(
+                outputData.getMatches(),
+                outputData.getMatchProfilePictureUrls(),
+                outputData.getMatchSpotifyTopSongs()));
         state.setSuggestedMatches(toCards(
                 outputData.getSuggestedMatches(),
-                outputData.getSuggestedMatchProfilePictureUrls()));
+                outputData.getSuggestedMatchProfilePictureUrls(),
+                outputData.getSuggestedMatchSpotifyTopSongs()));
         homepageViewModel.notifyStateChanged();
     }
 
-    private Set<HomepageState.MatchCard> toCards(Set<String> usernames, Map<String, String> profilePictureUrls) {
+    private Set<HomepageState.MatchCard> toCards(
+            Set<String> usernames,
+            Map<String, String> profilePictureUrls,
+            Map<String, String> spotifyTopSongs) {
         Set<HomepageState.MatchCard> cards = new HashSet<>();
         for (String username : usernames) {
-            cards.add(new HomepageState.MatchCard(username, profilePictureUrls.get(username)));
+            cards.add(new HomepageState.MatchCard(
+                    username,
+                    profilePictureUrls.get(username),
+                    spotifyTopSongs.getOrDefault(username, "")));
         }
         return cards;
     }

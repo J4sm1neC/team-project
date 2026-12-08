@@ -4,6 +4,7 @@ import Database.UserDataAccessObject;
 import Database.UserInfoDataAccessObject;
 import Database.UserMatchingDataAccessObject;
 import Database.UserProfileDataAccessObject;
+import Database.SpotifyMusicProfileDataAccessObject;
 import InterfaceAdapter.FillQuestionnaire.FillQuestionnaireController;
 import InterfaceAdapter.FillQuestionnaire.FillQuestionnairePresenter;
 import InterfaceAdapter.FillQuestionnaire.FillQuestionnaireViewModel;
@@ -77,6 +78,8 @@ public class Landingpage {
         UserProfileDataAccessObject userProfileDataAccessObject = new UserProfileDataAccessObject();
         UserInfoDataAccessObject userInfoDataAccessObject = new UserInfoDataAccessObject();
         UserMatchingDataAccessObject userMatchingDataAccessObject = new UserMatchingDataAccessObject();
+        SpotifyMusicProfileDataAccessObject spotifyMusicProfileDataAccessObject =
+                new SpotifyMusicProfileDataAccessObject();
         OrganizationDataAccessObject organizationDataAccessObject = new OrganizationDataAccessObject();
         DepartmentDataAccessObject departmentDataAccessObject = new DepartmentDataAccessObject();
 
@@ -133,7 +136,10 @@ public class Landingpage {
 
         HomepagePresenter homepagePresenter = new HomepagePresenter(homepageViewModel);
         ViewHomepageInputBoundary viewHomepageInteractor =
-                new ViewHomepageInteractor(homepagePresenter, userProfileDataAccessObject);
+                new ViewHomepageInteractor(
+                        homepagePresenter,
+                        userProfileDataAccessObject,
+                        spotifyMusicProfileDataAccessObject);
         MatchDataInputBoundary matchDataInteractor =
                 new MatchDataInteractor(userMatchingDataAccessObject);
         HomepageController homepageController = new HomepageController(

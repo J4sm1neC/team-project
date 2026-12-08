@@ -165,6 +165,11 @@ public class MainPage extends JPanel implements ViewModelListener, ViewManagerMo
         username.addActionListener(event -> homepageController.viewUserData(user.getUsername()));
         card.add(username);
 
+        String topSong = user.getSpotifyTopSong();
+        if (topSong != null && !topSong.trim().isEmpty()) {
+            card.add(new JLabel("Top song: " + topSong));
+        }
+
         if (suggested) {
             JButton yes = new JButton("Yes");
             yes.addActionListener(event -> homepageController.yes(user.getUsername()));
