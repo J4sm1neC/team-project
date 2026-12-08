@@ -8,6 +8,8 @@ import Entities.User;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collections;
+import java.util.stream.Collectors;
 import UseCases.Core.UseCaseManager;
 
 public class JoinOrganizationInteractor implements JoinOrganizationInputBoundary {
@@ -25,6 +27,39 @@ public class JoinOrganizationInteractor implements JoinOrganizationInputBoundary
         this.organizationDataAccess = organizationDataAccess;
         this.departmentDataAccess = departmentDataAccess;
         this.presenter = presenter;
+    }
+
+    @Override
+    public void loadOrganizations() {
+        try {
+            List<String> organizationNames = organizationDataAccess.findAll().stream()
+                    .map(Organization::getName)
+                    .collect(Collectors.toList());
+            presenter.prepareOrganizationOptions(organizationNames);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load organizations.", e);
+        }
+    }
+
+    @Override
+    public void loadDepartments(String organizationName) {
+        if (organizationName == null || organizationName.trim().isEmpty()) {
+            presenter.prepareDepartmentOptions(Collections.emptyList());
+            return;
+        }
+        try {
+            Optional<Organization> organization = organizationDataAccess.findByName(organizationName);
+            if (organization.isEmpty()) {
+                presenter.prepareFailView("Organization does not exist.");
+                return;
+            }
+            List<String> departmentNames = departmentDataAccess.findByOrganization(organization.get()).stream()
+                    .map(Department::getName)
+                    .collect(Collectors.toList());
+            presenter.prepareDepartmentOptions(departmentNames);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load departments for " + organizationName + ".", e);
+        }
     }
 
     @Override
