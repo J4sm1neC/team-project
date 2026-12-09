@@ -4,14 +4,21 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import DataAccess.DepartmentDataAccessInterface;
+import DataAccess.SpotifyMusicProfileDataAccessInterface;
 import DataAccess.UserInfoDataAccessInterface;
 import DataAccess.UserMatchingDataAccessInterface;
 import DataAccess.UserProfileDataAccessInterface;
+import Entities.Department;
+import Entities.Organization;
 import Entities.User;
 import Entities.UserProfile;
+import UseCases.Core.CachedMusicProfile;
+import UseCases.Core.MusicProfile;
 import UseCases.Core.UseCaseManager;
 import UseCases.Core.UserMatchingData;
 import UseCases.Core.UserQuestionnaireData;
+import UseCases.InitializeDomain.InitializeDomainInteractor;
 import UseCases.Login.LoginInputData;
 import UseCases.Login.LoginInteractor;
 import UseCases.Login.LoginOutputBoundary;
@@ -25,6 +32,7 @@ import UseCases.SignUp.SignUpInteractor;
 import UseCases.SignUp.SignUpOutputBoundary;
 import UseCases.SignUp.SignUpOutputData;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,8 +125,9 @@ public class AuthenticationFailurePathsTest {
         MemoryQuestionnaires questionnaires = new MemoryQuestionnaires();
         MemoryMatchingData matchingData = new MemoryMatchingData();
         LoginPresenter presenter = new LoginPresenter();
-        LoginInteractor interactor =
-                new LoginInteractor(users, profiles, questionnaires, matchingData, presenter);
+        LoginInteractor interactor = new LoginInteractor(
+                users, profiles, questionnaires, matchingData,
+                createDomainInitializer(users, profiles, questionnaires, matchingData), presenter);
 
         interactor.execute(new LoginInputData("missing", "pw"));
         assertEquals("missing: Account does not exist.", presenter.failure);
@@ -133,8 +142,12 @@ public class AuthenticationFailurePathsTest {
     public void loginRejectsMissingUsernameOrPasswordBeforeLookup() {
         MemoryUserAccess users = new MemoryUserAccess();
         LoginPresenter presenter = new LoginPresenter();
+        MemoryProfiles profiles = new MemoryProfiles();
+        MemoryQuestionnaires questionnaires = new MemoryQuestionnaires();
+        MemoryMatchingData matchingData = new MemoryMatchingData();
         LoginInteractor interactor = new LoginInteractor(
-                users, new MemoryProfiles(), new MemoryQuestionnaires(), new MemoryMatchingData(), presenter);
+                users, profiles, questionnaires, matchingData,
+                createDomainInitializer(users, profiles, questionnaires, matchingData), presenter);
 
         interactor.execute(new LoginInputData(null, "pw"));
         assertEquals("Username is required.", presenter.failure);
@@ -152,8 +165,12 @@ public class AuthenticationFailurePathsTest {
         MemoryUserAccess users = new MemoryUserAccess();
         users.failLookup = true;
         LoginPresenter presenter = new LoginPresenter();
+        MemoryProfiles profiles = new MemoryProfiles();
+        MemoryQuestionnaires questionnaires = new MemoryQuestionnaires();
+        MemoryMatchingData matchingData = new MemoryMatchingData();
         new LoginInteractor(
-                users, new MemoryProfiles(), new MemoryQuestionnaires(), new MemoryMatchingData(), presenter)
+                users, profiles, questionnaires, matchingData,
+                createDomainInitializer(users, profiles, questionnaires, matchingData), presenter)
                 .execute(new LoginInputData("alex", "pw"));
 
         assertEquals("Unable to load account data.", presenter.failure);
@@ -170,8 +187,9 @@ public class AuthenticationFailurePathsTest {
         MemoryQuestionnaires questionnaires = new MemoryQuestionnaires();
         MemoryMatchingData matchingData = new MemoryMatchingData();
         LoginPresenter presenter = new LoginPresenter();
-        LoginInteractor interactor =
-                new LoginInteractor(users, profiles, questionnaires, matchingData, presenter);
+        LoginInteractor interactor = new LoginInteractor(
+                users, profiles, questionnaires, matchingData,
+                createDomainInitializer(users, profiles, questionnaires, matchingData), presenter);
 
         interactor.execute(new LoginInputData("alex", "pw"));
         assertEquals("Questionnaire data is unavailable.", presenter.failure);
@@ -209,6 +227,58 @@ public class AuthenticationFailurePathsTest {
                 username, "Alex", "Smith", 30, "Other", "Engineer", "", "", "", null);
     }
 
+    private static InitializeDomainInteractor createDomainInitializer(
+            MemoryUserAccess users,
+            MemoryProfiles profiles,
+            MemoryQuestionnaires questionnaires,
+            MemoryMatchingData matchingData) {
+        return new InitializeDomainInteractor(
+                users,
+                profiles,
+                questionnaires,
+                matchingData,
+                new DepartmentDataAccessInterface() {
+                    @Override
+                    public void create(Department department) {
+                    }
+
+                    @Override
+                    public List<Department> findByOrganization(Organization organization) {
+                        return List.of();
+                    }
+
+                    @Override
+                    public List<Department> findByUser(String username) {
+                        return List.of();
+                    }
+
+                    @Override
+                    public boolean assignToUser(String username, Department department) {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean unassignFromUser(String username, Department department) {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean delete(Department department) {
+                        return false;
+                    }
+                },
+                new SpotifyMusicProfileDataAccessInterface() {
+                    @Override
+                    public Optional<CachedMusicProfile> findByUsername(String username) {
+                        return Optional.empty();
+                    }
+
+                    @Override
+                    public void save(String username, MusicProfile profile, Instant fetchedAt) {
+                    }
+                });
+    }
+
     private static final class SignupCase {
         private final SignUpInputData input;
         private final String expectedFailure;
@@ -243,6 +313,11 @@ public class AuthenticationFailurePathsTest {
                 throw new SQLException("database unavailable");
             }
             return Optional.ofNullable(users.get(username));
+        }
+
+        @Override
+        public List<User> findByOrganization(String organizationName) {
+            return List.of();
         }
 
         @Override

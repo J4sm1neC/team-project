@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import DataAccess.DepartmentDataAccessInterface;
 import DataAccess.OrganizationDataAccessInterface;
+import DataAccess.SpotifyMusicProfileDataAccessInterface;
 import DataAccess.UserInfoDataAccessInterface;
 import DataAccess.UserMatchingDataAccessInterface;
 import DataAccess.UserProfileDataAccessInterface;
@@ -15,6 +16,8 @@ import Entities.Organization;
 import Entities.User;
 import Entities.UserProfile;
 import UseCases.Core.MatchingManager;
+import UseCases.Core.CachedMusicProfile;
+import UseCases.Core.MusicProfile;
 import UseCases.Core.UseCaseManager;
 import UseCases.Core.UserMatchingData;
 import UseCases.Core.UserQuestionnaireData;
@@ -25,10 +28,13 @@ import UseCases.EditUserProfile.EditUserProfileOutputData;
 import UseCases.FillQuestionnaire.FillQuestionnaireInputData;
 import UseCases.FillQuestionnaire.FillQuestionnaireInteractor;
 import UseCases.FillQuestionnaire.FillQuestionnaireOutputBoundary;
+import UseCases.InitializeDomain.InitializeDomainInteractor;
 import UseCases.JoinOrganization.JoinOrganizationInputData;
 import UseCases.JoinOrganization.JoinOrganizationInteractor;
 import UseCases.JoinOrganization.JoinOrganizationOutputBoundary;
+import UseCases.Login.LoginUserDataAccessInterface;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -63,7 +69,9 @@ public class ProfileAndOrganizationUseCasesTest {
         InMemoryMatchingDataAccess matchingAccess = new InMemoryMatchingDataAccess();
         QuestionnairePresenter presenter = new QuestionnairePresenter();
 
-        new FillQuestionnaireInteractor(questionnaireAccess, matchingAccess, presenter)
+        new FillQuestionnaireInteractor(
+                questionnaireAccess, matchingAccess,
+                createDomainInitializer(questionnaireAccess, matchingAccess), presenter)
                 .execute(validQuestionnaire());
 
         assertEquals(1, presenter.successes);
@@ -83,7 +91,9 @@ public class ProfileAndOrganizationUseCasesTest {
         FillQuestionnaireInputData incomplete =
                 new FillQuestionnaireInputData("Balanced", null, "Stay in", "Travel",
                         "Beach", "Early bird", "Cereal");
-        new FillQuestionnaireInteractor(questionnaireAccess, matchingAccess, presenter).execute(incomplete);
+        new FillQuestionnaireInteractor(
+                questionnaireAccess, matchingAccess,
+                createDomainInitializer(questionnaireAccess, matchingAccess), presenter).execute(incomplete);
 
         assertEquals("Please answer all questions.", presenter.failure);
         assertTrue(questionnaireAccess.data.isEmpty());
@@ -96,7 +106,9 @@ public class ProfileAndOrganizationUseCasesTest {
         InMemoryMatchingDataAccess matchingAccess = new InMemoryMatchingDataAccess();
         QuestionnairePresenter presenter = new QuestionnairePresenter();
 
-        new FillQuestionnaireInteractor(questionnaireAccess, matchingAccess, presenter)
+        new FillQuestionnaireInteractor(
+                questionnaireAccess, matchingAccess,
+                createDomainInitializer(questionnaireAccess, matchingAccess), presenter)
                 .execute(validQuestionnaire());
 
         assertEquals("A user must be signed up before submitting the questionnaire.", presenter.failure);
@@ -111,7 +123,9 @@ public class ProfileAndOrganizationUseCasesTest {
         InMemoryMatchingDataAccess matchingAccess = new InMemoryMatchingDataAccess();
         QuestionnairePresenter presenter = new QuestionnairePresenter();
         FillQuestionnaireInteractor interactor =
-                new FillQuestionnaireInteractor(questionnaireAccess, matchingAccess, presenter);
+                new FillQuestionnaireInteractor(
+                        questionnaireAccess, matchingAccess,
+                        createDomainInitializer(questionnaireAccess, matchingAccess), presenter);
 
         interactor.execute(null);
         assertEquals("Please answer all questions.", presenter.failure);
@@ -134,7 +148,9 @@ public class ProfileAndOrganizationUseCasesTest {
         InMemoryMatchingDataAccess matchingAccess = new InMemoryMatchingDataAccess();
         QuestionnairePresenter presenter = new QuestionnairePresenter();
 
-        new FillQuestionnaireInteractor(questionnaireAccess, matchingAccess, presenter)
+        new FillQuestionnaireInteractor(
+                questionnaireAccess, matchingAccess,
+                createDomainInitializer(questionnaireAccess, matchingAccess), presenter)
                 .execute(validQuestionnaire());
 
         assertEquals("Unable to save questionnaire and matching data.", presenter.failure);
@@ -421,6 +437,27 @@ public class ProfileAndOrganizationUseCasesTest {
         return User.UserFactory(username, "password", profile);
     }
 
+    private static InitializeDomainInteractor createDomainInitializer(
+            InMemoryUserInfoDataAccess questionnaireAccess,
+            InMemoryMatchingDataAccess matchingAccess) {
+        return new InitializeDomainInteractor(
+                new InMemoryJoinUserDataAccess(),
+                new InMemoryUserProfileDataAccess(),
+                questionnaireAccess,
+                matchingAccess,
+                new InMemoryDepartmentDataAccess(),
+                new SpotifyMusicProfileDataAccessInterface() {
+                    @Override
+                    public Optional<CachedMusicProfile> findByUsername(String username) {
+                        return Optional.empty();
+                    }
+
+                    @Override
+                    public void save(String username, MusicProfile profile, Instant fetchedAt) {
+                    }
+                });
+    }
+
     private static FillQuestionnaireInputData validQuestionnaire() {
         return new FillQuestionnaireInputData(
                 "Balanced", "Coffee", "Stay in", "Travel", "Beach", "Early bird", "Cereal");
@@ -544,7 +581,7 @@ public class ProfileAndOrganizationUseCasesTest {
     }
 
     private static final class InMemoryJoinUserDataAccess implements
-            UseCases.JoinOrganization.JoinOrganizationUserDataAccessInterface {
+            UseCases.JoinOrganization.JoinOrganizationUserDataAccessInterface, LoginUserDataAccessInterface {
         private int updateCount;
 
         @Override
@@ -564,6 +601,15 @@ public class ProfileAndOrganizationUseCasesTest {
         @Override
         public boolean doesUserExist(String username) {
             return false;
+        }
+
+        @Override
+        public List<User> findByOrganization(String organizationName) {
+            return List.of();
+        }
+
+        @Override
+        public void setCurrentUsername(String username) {
         }
     }
 
@@ -589,6 +635,11 @@ public class ProfileAndOrganizationUseCasesTest {
                 throw new SQLException("database unavailable");
             }
             return organization.getName().equals(name) ? Optional.of(organization) : Optional.empty();
+        }
+
+        @Override
+        public List<Organization> findAll() {
+            return List.of(organization);
         }
     }
 
@@ -644,6 +695,14 @@ public class ProfileAndOrganizationUseCasesTest {
         @Override
         public void prepareFailView(String errorMessage) {
             failure = errorMessage;
+        }
+
+        @Override
+        public void prepareOrganizationOptions(List<String> organizationNames) {
+        }
+
+        @Override
+        public void prepareDepartmentOptions(List<String> departmentNames) {
         }
     }
 }
