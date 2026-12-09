@@ -107,11 +107,13 @@ Department
 
 **API Name:**
 Spotify API
+
 **Documentation:**
 https://developer.spotify.com/documentation/web-api
 https://developer.spotify.com
+
 **How it is used in the program:**
-The Spotify API is used in our program to connect users over shared interests, we fetch their data from Spotify (i.e. Top Genre, Top Artist, Top Song...), we then use this data in order to improve our matching efficiency through matching users with similar listening data!
+The Spotify API is used to fetch each user's top track, top artist, top track artist, and top genre from their Spotify account. This data is then used in our matching system, where users with any overlapping Spotify data will get suggested as match candidates to each other.
 
 ---
 
@@ -119,7 +121,7 @@ The Spotify API is used in our program to connect users over shared interests, w
 
 ### UML Class Diagram
 
-Paths for the most important UML Diagrams are below!:
+Paths for the most important UML Diagrams are below!
 
 /team-project/output/MatchingSystem.puml
 /team-project/output/Suggest.puml
@@ -131,11 +133,11 @@ Paths for the most important UML Diagrams are below!:
 
 1. Install JDK 11 or later and Maven.
 2. The project-root `database.properties` provides the shared PostgreSQL demo database settings, so no
-   database environment variables are needed for the provided setup. 
+   database environment variables are needed for setup. 
 3. The Spotify client ID is included in the app. The app uses PKCE and does not need a client secret.
 4. Run LandingPage!
-5. There is an imaginary User who we have already set up to have one match if you would like to explore matches without creating multiple acounts (although feel free to create your own account as well) -> *username: BackSong password: ReadingStrainSalary*
-6. In addition, a **very important note** is that you must use the Spotify account when redirected to spotifylogin page, this is because we are operating as an organization that is 'not real' and cannot pay for additional functionality than a select 5-10 separate Spotify users -> *email: othershreya05@gmail.com password: OMGCSC207!!!*
+5. There is an existing User we have set up so that our web app can be explored without creating multiple accounts: **Username**: BackSong, **Password**: ReadingStrainSalary
+6. In addition, a **very important note** is that you must use the following Spotify account when redirected to Spotify Login page: **Email**: othershreya05@gmail.com, **Password**: OMGCSC207!!!. This is because we are operating as an organization that is 'not real' and cannot pay for additional functionality than a select 5-10 separate Spotify users.
 
 ---
 
