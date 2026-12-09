@@ -17,32 +17,32 @@ Coffee with Coworkers
 
 ### Domain
 
-Social
+**Social**
 
-Many employees at large organizations struggle to make friends with/get to know their coworkers— especially when working remotely, or being newly hired. This application allows users to connect with fellow colleagues, promoting a welcoming environment and productive workplace. Connecting colleagues over shared interests and a cup of coffee!
+Many employees at large organizations struggle to make friends with/get to know their coworkers— especially when working remotely, or being newly hired. This application allows users to match with and connect with fellow colleagues, promoting a welcoming environment and productive workplace. Connecting colleagues over shared interests and a cup of coffee!
 
 
 ## User Stories
 
 ### User Story 1
 
-As a lonely employee, I want to know which of my coworkers share interests with me through viewing their profiles
+As an employee, I want to learn more about my coworkers' personalities and interests by viewing their profiles.
 
 ### User Story 2
 
-As a user, I want to create and to be able to create and edit a profile that adequately represents my character
+As a user, I want to create and to be able to create and edit a profile that adequately represents my character.
 
 ### User Story 3
 
-As a remote employee, I want to connect with my colleagues digitally through joining an organization to feel more included in the workplace.
+As a remote employee, I want to connect with my colleagues digitally by joining an online community or platform for my organization to feel more included in the workplace.
 
 ### User Story 4
 
-As a manager, I want to prevent workers in direct power imbalances from being friends, and for similar coworkers to become friends through a matching and filtering system.
+As a lonely employee, I want to know which of my coworkers share similarities with me, such as characteristics or preferences, so that we can become friends through a matching system.  
 
 ### User Story 5
 
-As an organization, I want to facilitate collaboration between employees by allowing them to sign up for this program
+As a user, I want to answer personality questions so that I am suggested compatible people to potentially match with.
 
 ---
 
@@ -124,7 +124,9 @@ The Spotify API is used to fetch each user's top track, top artist, top track ar
 Paths for the most important UML Diagrams are below!
 
 /team-project/output/MatchingSystem.puml
+
 /team-project/output/Suggest.puml
+
 /team-project/output/UseCases.puml
 
 ---
