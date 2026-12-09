@@ -10,6 +10,7 @@ import UseCases.Core.UseCaseManager;
 import UseCases.Core.UserContainer;
 import UseCases.Core.UserMatchingData;
 import UseCases.Core.UserQuestionnaireData;
+import UseCases.InitializeDomain.InitializeDomainInteractor;
 
 import java.sql.SQLException;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ public class LoginInteractor implements LoginInputBoundary {
     private final UserProfileDataAccessInterface userProfileDataAccessObject;
     private final UserInfoDataAccessInterface userInfoDataAccessObject;
     private final UserMatchingDataAccessInterface userMatchingDataAccessObject;
+    private final InitializeDomainInteractor initializeDomainInteractor;
     private final LoginOutputBoundary loginPresenter;
 
     public LoginInteractor(
@@ -27,11 +29,13 @@ public class LoginInteractor implements LoginInputBoundary {
                            UserProfileDataAccessInterface userProfileDataAccessObject,
                            UserInfoDataAccessInterface userInfoDataAccessObject,
                            UserMatchingDataAccessInterface userMatchingDataAccessObject,
+                           InitializeDomainInteractor initializeDomainInteractor,
                            LoginOutputBoundary loginOutputBoundary) {
         this.userDataAccessObject = userDataAccessInterface;
         this.userProfileDataAccessObject = userProfileDataAccessObject;
         this.userInfoDataAccessObject = userInfoDataAccessObject;
         this.userMatchingDataAccessObject = userMatchingDataAccessObject;
+        this.initializeDomainInteractor = initializeDomainInteractor;
         this.loginPresenter = loginOutputBoundary;
     }
 
@@ -84,9 +88,13 @@ public class LoginInteractor implements LoginInputBoundary {
                 } else if (matchingData.isEmpty()) {
                     loginPresenter.prepareFailView("Matching data is unavailable.");
                 } else {
-                    HashMap<String, UserContainer> userContainers = new HashMap<>();
-                    userContainers.put(username,
-                            new UserContainer(user, questionnaireData.get(), matchingData.get(), null));
+                    UserContainer currentUserContainer = new UserContainer(
+                            user,
+                            questionnaireData.get(),
+                            matchingData.get(),
+                            null);
+                    HashMap<String, UserContainer> userContainers =
+                            initializeDomainInteractor.execute(user, currentUserContainer);
                     UseCaseManager manager = UseCaseManager.getInstance();
                     manager.setCurrentUser(user);
                     manager.setCurrentOrg(user.getOrganization());

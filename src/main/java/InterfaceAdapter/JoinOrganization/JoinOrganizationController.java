@@ -17,4 +17,12 @@ public class JoinOrganizationController {
         final JoinOrganizationInputData inputData = new JoinOrganizationInputData(organizationName, departmentName);
         joinOrganizationInteractor.execute(inputData);
     }
+
+    public void loadOrganizations() {
+        joinOrganizationInteractor.loadOrganizations();
+    }
+
+    public void loadDepartments(String organizationName) {
+        joinOrganizationInteractor.loadDepartments(organizationName);
+    }
 }

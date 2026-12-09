@@ -28,7 +28,17 @@ public class Signup extends JPanel implements ViewModelListener {
         JTextField firstName = addTextField(form, constraints, 3, "First name");
         JTextField lastName = addTextField(form, constraints, 4, "Last name");
         JTextField age = addTextField(form, constraints, 5, "Age");
-        JTextField gender = addTextField(form, constraints, 6, "Gender");
+        JComboBox<String> gender = addComboBox(
+                form,
+                constraints,
+                6,
+                "Gender",
+                "Select gender",
+                "Woman",
+                "Man",
+                "Nonbinary",
+                "Another identity",
+                "Prefer not to say");
         JTextField occupation = addTextField(form, constraints, 7, "Occupation");
         JTextField biography = addTextField(form, constraints, 8, "Biography");
         JTextField contact = addTextField(form, constraints, 9, "Contact URL");
@@ -55,7 +65,7 @@ public class Signup extends JPanel implements ViewModelListener {
                     firstName.getText().trim(),
                     lastName.getText().trim(),
                     parsedAge,
-                    gender.getText().trim(),
+                    selectedGender(gender),
                     occupation.getText().trim(),
                     biography.getText().trim(),
                     contact.getText().trim(),
@@ -110,5 +120,30 @@ public class Signup extends JPanel implements ViewModelListener {
         constraints.weightx = 1;
         form.add(field, constraints);
         return field;
+    }
+
+    private static JComboBox<String> addComboBox(
+            JPanel form,
+            GridBagConstraints constraints,
+            int row,
+            String label,
+            String... options) {
+        constraints.gridx = 0;
+        constraints.gridy = row;
+        constraints.weightx = 0;
+        form.add(new JLabel(label + ":"), constraints);
+        JComboBox<String> comboBox = new JComboBox<>(options);
+        constraints.gridx = 1;
+        constraints.weightx = 1;
+        form.add(comboBox, constraints);
+        return comboBox;
+    }
+
+    private static String selectedGender(JComboBox<String> gender) {
+        int selectedIndex = gender.getSelectedIndex();
+        if (selectedIndex <= 0) {
+            return "";
+        }
+        return gender.getItemAt(selectedIndex);
     }
 }

@@ -3,15 +3,27 @@ package UseCases.UseCaseLayer;
 import DataAccess.UserProfileDataAccessInterface;
 import DataAccess.UserInfoDataAccessInterface;
 import DataAccess.UserMatchingDataAccessInterface;
+import DataAccess.DepartmentDataAccessInterface;
+import DataAccess.SpotifyMusicProfileDataAccessInterface;
+import Entities.Department;
+import Entities.Organization;
 import Entities.User;
 import Entities.UserProfile;
+import UseCases.Core.CachedMusicProfile;
+import UseCases.Core.MatchingManager;
+import UseCases.Core.MusicProfile;
+import UseCases.InitializeDomain.InitializeDomainInteractor;
 import UseCases.Core.UserMatchingData;
 import UseCases.Core.UserQuestionnaireData;
 import UseCases.Core.UseCaseManager;
+import UseCases.FillQuestionnaire.FillQuestionnaireInputData;
+import UseCases.FillQuestionnaire.FillQuestionnaireInteractor;
+import UseCases.FillQuestionnaire.FillQuestionnaireOutputBoundary;
 import UseCases.Login.LoginInputData;
 import UseCases.Login.LoginInteractor;
 import UseCases.Login.LoginOutputBoundary;
 import UseCases.Login.LoginUserDataAccessInterface;
+import UseCases.MatchingSystem.BasicMatching;
 import UseCases.Logout.LogoutInteractor;
 import UseCases.Logout.LogoutOutputBoundary;
 import UseCases.Logout.LogoutOutputData;
@@ -20,6 +32,7 @@ import UseCases.SignUp.SignUpInputData;
 import UseCases.SignUp.SignUpInteractor;
 import UseCases.SignUp.SignUpOutputBoundary;
 import UseCases.SignUp.SignUpOutputData;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -28,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Instant;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -38,7 +52,15 @@ public class AuthenticationUseCasesIntegrationTest {
     @Before
     public void resetCurrentUser() {
         UseCaseManager.getInstance().setCurrentUser(null);
+        UseCaseManager.getInstance().setCurrentOrg(null);
         UseCaseManager.getInstance().setUserContainers(new HashMap<>());
+        MatchingManager.getInstance().clearCandidates();
+    }
+
+    @After
+    public void clearMatchingState() {
+        MatchingManager.getInstance().clearCandidates();
+        MatchingManager.getInstance().setMatchingSystemObject(null);
     }
 
     @Test
@@ -86,6 +108,8 @@ public class AuthenticationUseCasesIntegrationTest {
                 profileDataAccess,
                 userInfoDataAccess,
                 userMatchingDataAccess,
+                createDomainInitializer(
+                        userDataAccess, profileDataAccess, userInfoDataAccess, userMatchingDataAccess),
                 loginOutput);
         loginInteractor.execute(new LoginInputData("alex", "secret"));
 
@@ -105,13 +129,21 @@ public class AuthenticationUseCasesIntegrationTest {
     @Test
     public void loginWithWrongPasswordReportsFailureWithoutStartingSession() {
         InMemoryUserDataAccess userDataAccess = new InMemoryUserDataAccess();
+        InMemoryUserProfileDataAccess profileDataAccess = new InMemoryUserProfileDataAccess();
+        InMemoryUserInfoDataAccess userInfoDataAccess = new InMemoryUserInfoDataAccess();
+        InMemoryUserMatchingDataAccess userMatchingDataAccess = new InMemoryUserMatchingDataAccess();
         userDataAccess.create(User.UserFactory("alex", "secret", null));
         LoginOutputSpy loginOutput = new LoginOutputSpy();
         LoginInteractor loginInteractor = new LoginInteractor(
                 userDataAccess,
-                new InMemoryUserProfileDataAccess(),
-                new InMemoryUserInfoDataAccess(),
-                new InMemoryUserMatchingDataAccess(),
+                profileDataAccess,
+                userInfoDataAccess,
+                userMatchingDataAccess,
+                createDomainInitializer(
+                        userDataAccess,
+                        profileDataAccess,
+                        userInfoDataAccess,
+                        userMatchingDataAccess),
                 loginOutput);
 
         loginInteractor.execute(new LoginInputData("alex", "wrong"));
@@ -119,6 +151,111 @@ public class AuthenticationUseCasesIntegrationTest {
         assertEquals("Incorrect password.", loginOutput.failure);
         assertEquals(0, loginOutput.successCount);
         assertNull(userDataAccess.currentUsername);
+    }
+
+    @Test
+    public void loginLoadsOrganizationUsersIntoMatchingManagers() {
+        InMemoryUserDataAccess userDataAccess = new InMemoryUserDataAccess();
+        InMemoryUserProfileDataAccess profileDataAccess = new InMemoryUserProfileDataAccess();
+        InMemoryUserInfoDataAccess userInfoDataAccess = new InMemoryUserInfoDataAccess();
+        InMemoryUserMatchingDataAccess userMatchingDataAccess = new InMemoryUserMatchingDataAccess();
+        Organization organization = Organization.OrganizationFactory("Acme", null);
+        User alice = User.UserFactory("alice", "secret", null);
+        User bob = User.UserFactory("bob", "secret", null);
+        alice.setOrganization(organization);
+        bob.setOrganization(organization);
+        userDataAccess.create(alice);
+        userDataAccess.create(bob);
+
+        for (String username : new String[] {"alice", "bob"}) {
+            profileDataAccess.create(username, createProfile(username));
+            userInfoDataAccess.create(createQuestionnaire(username));
+            userMatchingDataAccess.create(new UserMatchingData(username));
+        }
+
+        MatchingManager.getInstance().setMatchingSystemObject(new BasicMatching());
+        LoginOutputSpy loginOutput = new LoginOutputSpy();
+        LoginInteractor loginInteractor = new LoginInteractor(
+                userDataAccess,
+                profileDataAccess,
+                userInfoDataAccess,
+                userMatchingDataAccess,
+                createDomainInitializer(
+                        userDataAccess, profileDataAccess, userInfoDataAccess, userMatchingDataAccess),
+                loginOutput);
+        loginInteractor.execute(new LoginInputData("alice", "secret"));
+
+        assertEquals(1, loginOutput.successCount);
+        assertEquals(2, UseCaseManager.getInstance().getUserContainers().size());
+        assertTrue(UseCaseManager.getInstance().getCurrentOrg().getMembers().containsKey("bob"));
+        assertEquals("bob", MatchingManager.getInstance()
+                .getCandidates().get(0).getCandidate().getUsername());
+    }
+
+    @Test
+    public void questionnaireCompletionLoadsOrganizationSuggestionsWithoutRelogin() {
+        InMemoryUserDataAccess userDataAccess = new InMemoryUserDataAccess();
+        InMemoryUserProfileDataAccess profileDataAccess = new InMemoryUserProfileDataAccess();
+        InMemoryUserInfoDataAccess userInfoDataAccess = new InMemoryUserInfoDataAccess();
+        InMemoryUserMatchingDataAccess userMatchingDataAccess = new InMemoryUserMatchingDataAccess();
+        Organization organization = Organization.OrganizationFactory("Acme", null);
+        User alice = User.UserFactory("alice", "secret", createProfile("alice"));
+        User bob = User.UserFactory("bob", "secret", createProfile("bob"));
+        alice.setOrganization(organization);
+        bob.setOrganization(organization);
+        userDataAccess.create(alice);
+        userDataAccess.create(bob);
+        profileDataAccess.create("bob", createProfile("bob"));
+        userInfoDataAccess.create(createQuestionnaire("bob"));
+        userMatchingDataAccess.create(new UserMatchingData("bob"));
+        UseCaseManager.getInstance().setCurrentUser(alice);
+
+        MatchingManager.getInstance().setMatchingSystemObject(new BasicMatching());
+        FillQuestionnaireOutputSpy output = new FillQuestionnaireOutputSpy();
+        FillQuestionnaireInteractor interactor = new FillQuestionnaireInteractor(
+                userInfoDataAccess,
+                userMatchingDataAccess,
+                createDomainInitializer(
+                        userDataAccess, profileDataAccess, userInfoDataAccess, userMatchingDataAccess),
+                output);
+        interactor.execute(new FillQuestionnaireInputData(
+                "Balanced", "Coffee", "Stay in", "Travel", "Beach", "Early bird", "Cereal"));
+
+        assertEquals(1, output.successCount);
+        assertEquals(2, UseCaseManager.getInstance().getUserContainers().size());
+        assertEquals("bob", MatchingManager.getInstance()
+                .getCandidates().get(0).getCandidate().getUsername());
+    }
+
+    private static InitializeDomainInteractor createDomainInitializer(
+            InMemoryUserDataAccess userDataAccess,
+            InMemoryUserProfileDataAccess profileDataAccess,
+            InMemoryUserInfoDataAccess userInfoDataAccess,
+            InMemoryUserMatchingDataAccess userMatchingDataAccess) {
+        return new InitializeDomainInteractor(
+                userDataAccess,
+                profileDataAccess,
+                userInfoDataAccess,
+                userMatchingDataAccess,
+                new InMemoryDepartmentDataAccess(),
+                new InMemorySpotifyMusicProfileDataAccess());
+    }
+
+    private static UserProfile createProfile(String username) {
+        return UserProfile.UserProfileFactory(
+                username, username, "Test", 30, "Other", "Engineer", "", "", "", null);
+    }
+
+    private static UserQuestionnaireData createQuestionnaire(String username) {
+        return new UserQuestionnaireData.UserQuestionnaireDataBuilder(username)
+                .setWorkHabit("Balanced")
+                .setFavDrink("Coffee")
+                .setEveningHabit("Stay in")
+                .setFavConvo("Travel")
+                .setFavDestination("Beach")
+                .setSleepHabit("Early bird")
+                .setMilkCereal("Cereal")
+                .build();
     }
 
     private static final class InMemoryUserDataAccess
@@ -139,6 +276,18 @@ public class AuthenticationUseCasesIntegrationTest {
         @Override
         public Optional<User> findByUsername(String username) {
             return Optional.ofNullable(users.get(username));
+        }
+
+        @Override
+        public List<User> findByOrganization(String organizationName) {
+            List<User> organizationUsers = new ArrayList<>();
+            for (User user : users.values()) {
+                if (user.getOrganization() != null
+                        && organizationName.equals(user.getOrganization().getName())) {
+                    organizationUsers.add(user);
+                }
+            }
+            return organizationUsers;
         }
 
         @Override
@@ -225,6 +374,49 @@ public class AuthenticationUseCasesIntegrationTest {
         }
     }
 
+    private static final class InMemoryDepartmentDataAccess implements DepartmentDataAccessInterface {
+        @Override
+        public void create(Department department) {
+        }
+
+        @Override
+        public List<Department> findByOrganization(Organization organization) {
+            return new ArrayList<>();
+        }
+
+        @Override
+        public List<Department> findByUser(String username) {
+            return new ArrayList<>();
+        }
+
+        @Override
+        public boolean assignToUser(String username, Department department) {
+            return false;
+        }
+
+        @Override
+        public boolean unassignFromUser(String username, Department department) {
+            return false;
+        }
+
+        @Override
+        public boolean delete(Department department) {
+            return false;
+        }
+    }
+
+    private static final class InMemorySpotifyMusicProfileDataAccess
+            implements SpotifyMusicProfileDataAccessInterface {
+        @Override
+        public Optional<CachedMusicProfile> findByUsername(String username) {
+            return Optional.empty();
+        }
+
+        @Override
+        public void save(String username, MusicProfile profile, Instant fetchedAt) {
+        }
+    }
+
     private static final class SignUpOutputSpy implements SignUpOutputBoundary {
         private String createdUsername;
         private String joinOrganizationUsername;
@@ -253,6 +445,20 @@ public class AuthenticationUseCasesIntegrationTest {
         @Override
         public void prepareSuccessView() {
             successCount++;
+        }
+
+        private static final class FillQuestionnaireOutputSpy implements FillQuestionnaireOutputBoundary {
+            private int successCount;
+
+            @Override
+            public void prepareSuccessView() {
+                successCount++;
+            }
+
+            @Override
+            public void prepareFailView(String errorMessage) {
+                throw new AssertionError(errorMessage);
+            }
         }
 
         @Override

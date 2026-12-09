@@ -37,6 +37,7 @@ import InterfaceAdapter.ViewManagerModel;
 import InterfaceAdapter.ViewManagerModelListener;
 import InterfaceAdapter.ViewModelListener;
 import UseCases.Core.MatchingManager;
+import UseCases.InitializeDomain.InitializeDomainInteractor;
 import UseCases.EditUserProfile.EditUserProfileInputBoundary;
 import UseCases.EditUserProfile.EditUserProfileInteractor;
 import UseCases.FillQuestionnaire.FillQuestionnaireInputBoundary;
@@ -103,6 +104,13 @@ public class Landingpage {
         DepartmentDataAccessObject departmentDataAccessObject = new DepartmentDataAccessObject();
 
         MatchingManager.getInstance().setMatchingSystemObject(new BasicMatching());
+        InitializeDomainInteractor initializeDomainInteractor = new InitializeDomainInteractor(
+                userDataAccessObject,
+                userProfileDataAccessObject,
+                userInfoDataAccessObject,
+                userMatchingDataAccessObject,
+                departmentDataAccessObject,
+                spotifyMusicProfileDataAccessObject);
 
         SignUpPresenter signUpPresenter = new SignUpPresenter(signUpViewModel, viewManagerModel);
         SignUpInputBoundary signUpInteractor = new SignUpInteractor(
@@ -122,7 +130,10 @@ public class Landingpage {
         FillQuestionnairePresenter fillQuestionnairePresenter = new FillQuestionnairePresenter(
                 viewManagerModel, fillQuestionnaireViewModel, homepageViewModel);
         FillQuestionnaireInputBoundary fillQuestionnaireInteractor = new FillQuestionnaireInteractor(
-                userInfoDataAccessObject, userMatchingDataAccessObject, fillQuestionnairePresenter);
+                userInfoDataAccessObject,
+                userMatchingDataAccessObject,
+                initializeDomainInteractor,
+                fillQuestionnairePresenter);
         FillQuestionnaireController fillQuestionnaireController =
                 new FillQuestionnaireController(fillQuestionnaireInteractor);
 
@@ -133,6 +144,7 @@ public class Landingpage {
                 userProfileDataAccessObject,
                 userInfoDataAccessObject,
                 userMatchingDataAccessObject,
+                initializeDomainInteractor,
                 loginPresenter);
         LoginController loginController = new LoginController(loginInteractor);
 

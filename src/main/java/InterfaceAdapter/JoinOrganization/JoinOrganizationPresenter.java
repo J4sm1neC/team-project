@@ -3,6 +3,7 @@ package InterfaceAdapter.JoinOrganization;
 import InterfaceAdapter.ViewManagerModel;
 import InterfaceAdapter.FillQuestionnaire.FillQuestionnaireViewModel;
 import UseCases.JoinOrganization.JoinOrganizationOutputBoundary;
+import java.util.List;
 
 public class JoinOrganizationPresenter implements JoinOrganizationOutputBoundary{
     private final JoinOrganizationViewModel joinOrganizationViewModel;
@@ -32,5 +33,21 @@ public class JoinOrganizationPresenter implements JoinOrganizationOutputBoundary
         joinOrganizationState.setJoinOrganizationError(error);
         joinOrganizationViewModel.notifyStateChanged();
         
+    }
+
+    @Override
+    public void prepareOrganizationOptions(List<String> organizationNames) {
+        JoinOrganizationState state = (JoinOrganizationState) joinOrganizationViewModel.getState();
+        state.setOrganizationNames(organizationNames);
+        state.setJoinOrganizationError(null);
+        joinOrganizationViewModel.notifyStateChanged();
+    }
+
+    @Override
+    public void prepareDepartmentOptions(List<String> departmentNames) {
+        JoinOrganizationState state = (JoinOrganizationState) joinOrganizationViewModel.getState();
+        state.setDepartmentNames(departmentNames);
+        state.setJoinOrganizationError(null);
+        joinOrganizationViewModel.notifyStateChanged();
     }
 }
