@@ -46,32 +46,25 @@ As an organization, I want to facilitate collaboration between employees by allo
 
 ---
 
-## Use Cases 1
-Core
-### Use Case 2
-Edit User Profile
-### Use Case 3
-Fill Questionnnaire
-### Use Case 4
-Join Organization
-### Use Case 5
-Login
-### Use Case 6
-Logout
-### Use Case 7
-Matching System
-### Use Case 8
-Sign Up
-### Use Case 9
-Spotify Authorization
-### Use Case 10
-Suggest
-### Use Case 11
-Update Match Data
-### Use Case 12
-View Homepage
-### Use Case 13
-View User Data
+## Use Cases
+
+| Use case | Primary actor | Preconditions | Trigger | Extensions | Success outcome | Main success scenario |
+|---|---|---|---|---|---|---|
+| Create a Profile | User | The user is creating a new account. | The user submits sign-up information. | Invalid or incomplete information is rejected; the user stays on the sign-up view and is warned. | The account and initial profile are created. | The user enters credentials; the system validates them, saves account and profile information, persists the user locally, and opens the personal profile. |
+| Sign Up | User | An account with the chosen username does not already exist. | The user clicks **Sign Up**. | Invalid information (including invalid email or mismatched passwords) is rejected with a warning; the user remains on the current view. | A new account is created. | The user enters credentials; the system validates the information, saves the account, persists the user locally, and redirects to the personal profile. |
+| Log In | User | The user is not logged in and has an account. | The user clicks **Log In**. | Incorrect credentials are rejected with a warning. A forgotten-password request opens password recovery. | The user is logged in. | The user enters credentials and submits; the system verifies them, persists the user locally, and opens the home page. |
+| Log Out | User | The user is logged in. | The user clicks **Log Out**. | — | The user is logged out of the local software. | The system clears the persisted local user session and redirects to the landing screen. |
+| Join an Organization | User | The user has been invited to an organization. | The user enters an organization invite code. | An invalid code is rejected with an error and the use case ends. | The user becomes a member of the organization. | The system validates the invite code, accepts or rejects the user, and on success opens the organization home space. |
+| Fill Questionnaire | User | The user has signed up and joined an organization. | The user proceeds to the questionnaire after joining. | — | The user's questionnaire answers are saved. | The user completes the questionnaire and the system saves the answers. |
+| View Profile | User | The user's own profile or the profile being viewed exists. | The user clicks a profile picture. | When viewing their own profile, the user can navigate to profile sections to edit them. | The user can view profile, organization, department, and questionnaire details. | The system opens the selected user's profile page. |
+| Edit Profile | User | The user has a profile and is viewing their own profile. | The user chooses **Edit Profile**. | A blank required prompt produces an error message. | The profile changes are saved. | The user edits profile answers and selects **Save**; the system saves the profile information. |
+| Suggest a Match | Matching System | User X exists in organization Y. | The system requests suggestions while the user browses potential matches. | — | A list of potential matches is returned to the system. | The matching system finds potential matches using its algorithm and returns them. |
+| Update Match Data | System | Users A and B have profiles and completed questionnaires. | Both users select **Yes** on each other's profiles. | — | The users appear in each other's Matches. | A selects **Yes** on B; the system adds B to A's outgoings and A to B's incomings and saves. B selects **Yes** on A; the system adds A to B's outgoings and B to A's incomings, checks for reciprocal interest, then saves both users in each other's collisions. |
+| View Matches | User | The user has created a profile. | The user clicks **Matches**. | If there are no matches, display **No matches** instead of user profiles. | The user can view profiles of matched users. | The system displays the user's existing matches. |
+| Show Home Page | System | The user is logged in. | The application starts for the logged-in user. | If the user is not in an organization, redirect to a placeholder page. | The home page is displayed. | The system obtains user and organization information and potential matches, constructs the home page, and displays it. |
+| Create Organization | User | The user is logged in. | The user selects **Create Organization**. | If the user cancels, return to the home page and end the use case. | An organization is created and the user is assigned as its admin. | The system opens the organization form; the user enters details and submits; the system creates the organization, assigns the user as admin, and returns to the home page. |
+| Edit Organization | User | The user is logged in as an organization admin. | The user selects **Edit Organization**. | If the user cancels, return to the home page and end the use case. | The organization details are updated. | The user edits and submits organization details; the system validates and saves the changes, then returns to the home page. |
+| Spotify Authorization | User | The user has created an account. | The user clicks **Log In with Spotify**. | — | The user's Spotify information is saved and the user proceeds to the MainPage. | The system redirects the user to Spotify; after successful authorization, it saves Spotify information and opens the MainPage. |
 ---
 
 ## Minimal Viable Product (MVP)
@@ -88,7 +81,7 @@ View User Data
 | Jack | Suggest Matches |
 | Ellicia | View Home Page |
 | Ellicia/Jack | Spotify Authorization |
-| Jack | Update Matches |
+| Jasmine | Update Matches |
 | Jasmine | View User Data |
 | Jack | Matching System |
 
