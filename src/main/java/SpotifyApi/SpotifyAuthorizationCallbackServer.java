@@ -11,8 +11,13 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class SpotifyAuthorizationCallbackServer {
+    private static final Logger LOGGER =
+            Logger.getLogger(SpotifyAuthorizationCallbackServer.class.getName());
+
     private final HttpServer server;
     private final CompleteSpotifyAuthController controller;
     private final InitiateSpotifyAuthViewModel initiateAuthViewModel;
@@ -62,7 +67,13 @@ public final class SpotifyAuthorizationCallbackServer {
             controller.execute(code, returnedState, expectedState);
             respond(exchange, 200, "Spotify login completed. You may return to the application.");
         } catch (RuntimeException exception) {
-            respond(exchange, 400, "Spotify login could not be completed. Return to the application and try again.");
+            LOGGER.log(Level.SEVERE, "Spotify authorization callback failed.", exception);
+            String detail = exception.getMessage();
+            if (detail == null || detail.trim().isEmpty()) {
+                detail = exception.getClass().getSimpleName();
+            }
+            respond(exchange, 500, "Spotify login could not be completed: " + detail
+                    + ". Check the application console for details.");
         }
     }
 
