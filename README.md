@@ -137,8 +137,8 @@ Paths for the most important UML Diagrams are below!
 2. The project-root `database.properties` provides the shared PostgreSQL demo database settings, so no
    database environment variables are needed for setup. 
 3. The Spotify client ID is included in the app. The app uses PKCE and does not need a client secret.
-4. Run LandingPage!
-5. There is an existing User we have set up so that our web app can be explored without creating multiple accounts: **Username**: BackSong, **Password**: ReadingStrainSalary
+4. Run LandingPage! *Note that login and signup may take a while to process due to slow database.
+5. There is an existing User we have set up so that our web app can be explored without creating multiple accounts: **Username**: BackSong, **Password**: ReadingStrainSalary. **The existing user we provided has already a matched user we set up beforehand.
 6. In addition, a **very important note** is that you must use the following Spotify account when redirected to Spotify Login page: **Email**: othershreya05@gmail.com, **Password**: OMGCSC207!!!. This is because we are operating as an organization that is 'not real' and cannot pay for additional functionality than a select 5-10 separate Spotify users.
 
 ---
