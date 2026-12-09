@@ -1,4 +1,4 @@
-package UseCases;
+package UseCases.UseCaseLayer;
 
 import DataAccess.UserProfileDataAccessInterface;
 import DataAccess.UserInfoDataAccessInterface;
@@ -211,7 +211,8 @@ public class AuthenticationUseCasesIntegrationTest {
         UseCaseManager.getInstance().setCurrentUser(alice);
 
         MatchingManager.getInstance().setMatchingSystemObject(new BasicMatching());
-        FillQuestionnaireOutputSpy output = new FillQuestionnaireOutputSpy();
+        LoginOutputSpy.FillQuestionnaireOutputSpy output =
+                new LoginOutputSpy.FillQuestionnaireOutputSpy();
         FillQuestionnaireInteractor interactor = new FillQuestionnaireInteractor(
                 userInfoDataAccess,
                 userMatchingDataAccess,

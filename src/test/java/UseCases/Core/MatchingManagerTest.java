@@ -67,7 +67,7 @@ public class MatchingManagerTest {
     }
 
     @Test
-    public void emptySuggestionsKeepSeenCandidatesAndReturnNull() {
+    public void emptySuggestionsKeepSeenStateAndReturnNull() {
         current.getUserMatchingData().addSeenOthers("bob");
         AtomicInteger suggestions = new AtomicInteger();
         manager.setMatchingSystemObject((source, config) -> {
@@ -76,8 +76,8 @@ public class MatchingManagerTest {
         });
 
         assertNull(manager.peekCandidate());
-        assertTrue(current.getUserMatchingData().getSeenOthers().isEmpty());
-        assertEquals(2, suggestions.get());
+        assertTrue(current.getUserMatchingData().getSeenOthers().contains("bob"));
+        assertEquals(1, suggestions.get());
         assertNull(manager.pollCandidate());
         assertEquals(2, suggestions.get());
     }
