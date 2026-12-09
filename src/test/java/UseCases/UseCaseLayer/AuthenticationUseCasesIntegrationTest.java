@@ -1,4 +1,4 @@
-package UseCases;
+package UseCases.UseCaseLayer;
 
 import DataAccess.UserProfileDataAccessInterface;
 import DataAccess.UserInfoDataAccessInterface;
