@@ -126,7 +126,7 @@ The Spotify API is used in our program to connect users over shared interests, w
 
 ### UML Class Diagram
 
-Paths for the most important UML Diagrams are below!
+Paths for the most important UML Diagrams are below!:
 
 /team-project/output/MatchingSystem.puml
 /team-project/output/Suggest.puml
@@ -136,7 +136,12 @@ Paths for the most important UML Diagrams are below!
 
 ## How to Run
 
-[Instructions for running the program.]
+1. Install JDK 11 or later and Maven.
+2. The project-root `database.properties` provides the shared PostgreSQL demo database settings, so no
+   database environment variables are needed for the provided setup. 
+3. The Spotify client ID is included in the app. The app uses PKCE and does not need a client secret.
+4. Run LandingPage!
+5. There is an imaginary User who we have already set up to have one match if you would like to explore matches without creating multiple acounts -> username: BackSong password: ReadingStrainSalary
 
 ---
 
